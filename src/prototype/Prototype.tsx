@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   LayoutGrid, ConciergeBell, Wrench, AlertTriangle, Fingerprint, Users, BookUser, LogOut,
   Laptop as LaptopIcon, CheckCircle2, Clock, Car, FlaskConical, ShieldCheck, Battery, Usb,
-  X, ArrowRightLeft, FileText, Plus, Search, Lock, Eye, CalendarDays, Hash, RefreshCw, Ban,
+  X, ArrowRightLeft, FileText, Plus, Search, Lock, CalendarDays, Hash, RefreshCw, Ban,
 } from 'lucide-react';
 import { rooms, laptops, readers, incidents, pasantes, abogados, type LaptopState, type ReaderState, type MockLaptop } from './mockData';
 
@@ -121,7 +121,8 @@ function Shell({ role, active, children }: { role: Role; active: string; childre
 const readerOf = (l: MockLaptop) => readers.find(r => r.id === l.readerId);
 
 // ---------- 1. Salas (admin) ----------
-function LaptopTile({ l, compact = false, admin = true }: { l: MockLaptop; compact?: boolean; admin?: boolean }) {
+function LaptopTile({ l, compact = false, admin = true, actions = true }: { l: MockLaptop; compact?: boolean; admin?: boolean; actions?: boolean }) {
+  const isCalle = l.roomId === 'calle';
   const r = readerOf(l);
   const s = laptopState[l.state];
   return (
@@ -139,11 +140,18 @@ function LaptopTile({ l, compact = false, admin = true }: { l: MockLaptop; compa
           {l.holder && <div className="flex items-center gap-1.5 text-gray-700"><Users className="h-3.5 w-3.5 text-gray-400" />{l.holder}{l.since && <span className="text-gray-400">· desde {l.since}</span>}</div>}
         </div>
       )}
-      {admin && !compact && (
-        <div className="mt-3 flex gap-1.5 border-t border-gray-100 pt-2.5">
-          <span className="rounded-lg bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">Reportar falla</span>
-          <span className="rounded-lg bg-gray-50 px-2 py-1 text-[11px] font-semibold text-gray-600">Mover de sala</span>
-          <span className="rounded-lg bg-gray-50 px-2 py-1 text-[11px] font-semibold text-gray-600">Ficha</span>
+      {actions && !compact && (
+        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-gray-100 pt-2.5">
+          {!admin && isCalle ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-400"><Lock className="h-3 w-3" />La gestiona Sistemas</span>
+          ) : (
+            <>
+              {!admin && l.state === 'disponible' && <span className="rounded-lg bg-notaria-600 px-2 py-1 text-[11px] font-semibold text-white">Entregar</span>}
+              {!admin && l.state === 'entregada' && <span className="rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white">Recibir</span>}
+              <span className="rounded-lg bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">Reportar falla</span>
+              {admin && <span className="rounded-lg bg-gray-50 px-2 py-1 text-[11px] font-semibold text-gray-600">Ficha</span>}
+            </>
+          )}
         </div>
       )}
     </div>
@@ -154,26 +162,23 @@ function SalasScreen({ admin }: { admin: boolean }) {
   const counts = (st: LaptopState) => laptops.filter(l => l.state === st).length;
   return (
     <>
-      <PageTitle title="Asignación por sala" subtitle={admin ? 'Cada laptop pertenece a una sala o al grupo de firmas a calle. Arrastra o usa “Mover de sala”.' : 'Consulta de solo lectura: qué laptop está en cada sala y quién la tiene.'}
-        action={admin ? <Btn icon={<Plus className="h-4 w-4" />}>Agregar sala</Btn> : <Pill cls="bg-slate-100 text-slate-600 ring-slate-400/20"><Eye className="h-3 w-3" />Solo lectura</Pill>} />
+      <PageTitle title="Asignación por sala" subtitle={admin ? '8 salas, cada una con su laptop fija. Más las 4 laptops de firmas a calle.' : 'Entrega, recibe y reporta fallas de las laptops de sala. Firmas a calle: solo consulta.'}
+        action={admin ? <Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Sustituir laptop de una sala</Btn> : undefined} />
       <div className="mb-5 grid grid-cols-5 gap-3">
         {(Object.keys(laptopState) as LaptopState[]).map(k => (
           <Card key={k} className="px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{laptopState[k].label}</p><p className="text-2xl font-bold text-gray-900">{counts(k)}</p></Card>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         {rooms.filter(r => r.kind === 'sala').map(room => (
-          <Card key={room.id} className="p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-notaria-600 text-white"><LayoutGrid className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">{room.name}</p><p className="text-[11px] text-gray-500">{room.floor}</p></div></div>
-              <span className="text-xs text-gray-500">{laptops.filter(l => l.roomId === room.id).length} laptops</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">{laptops.filter(l => l.roomId === room.id).map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}</div>
+          <Card key={room.id} className="p-3">
+            <div className="mb-2 flex items-center gap-2 px-1"><div className="grid h-7 w-7 place-items-center rounded-lg bg-notaria-600 text-xs font-bold text-white">{room.name.replace('Sala ', '')}</div><p className="font-bold text-gray-900">{room.name}</p></div>
+            {laptops.filter(l => l.roomId === room.id).map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}
           </Card>
         ))}
       </div>
       <Card className="mt-4 p-4">
-        <div className="mb-3 flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Car className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">Firmas a calle</p><p className="text-[11px] text-gray-500">4 laptops que salen con abogado y pasante (flujo de asignación actual, con módem)</p></div></div>
+        <div className="mb-3 flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Car className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">Firmas a calle</p><p className="text-[11px] text-gray-500">{admin ? '4 laptops que salen con abogado y pasante (flujo de asignación actual, con módem)' : 'Solo consulta: las entregas y fallas de estas laptops las registra Sistemas'}</p></div></div>
         <div className="grid grid-cols-4 gap-2">{laptops.filter(l => l.roomId === 'calle').map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}</div>
       </Card>
     </>
@@ -182,17 +187,17 @@ function SalasScreen({ admin }: { admin: boolean }) {
 
 // ---------- 2. Ficha de laptop ----------
 function FichaScreen() {
-  const l = laptops.find(x => x.id === 'LAP-04')!;
+  const l = laptops.find(x => x.id === 'LAP-S06')!;
   const r = readerOf(l)!;
   return (
     <>
-      <PageTitle title="LAP-04 · Sala 2 · B" subtitle="HP ProBook 440 · Serie 5CD3271XQ" action={<div className="flex gap-2"><Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Mover de sala</Btn><Btn tone="violet" icon={<FlaskConical className="h-4 w-4" />}>Enviar a laboratorio</Btn><Btn tone="danger" icon={<AlertTriangle className="h-4 w-4" />}>Reportar falla</Btn></div>} />
+      <PageTitle title="LAP-S06 · Sala 6" subtitle="HP ProBook 440 · Serie 5CD3271XQ" action={<div className="flex gap-2"><Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Sustituir por otra laptop</Btn><Btn tone="violet" icon={<FlaskConical className="h-4 w-4" />}>Enviar a laboratorio</Btn><Btn tone="danger" icon={<AlertTriangle className="h-4 w-4" />}>Reportar falla</Btn></div>} />
       <div className="grid grid-cols-3 gap-4">
         <Card className="p-5">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-500">Estado</p>
           <Pill cls={laptopState[l.state].cls}>{laptopState[l.state].icon}{laptopState[l.state].label}</Pill>
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-gray-500">Sala</dt><dd className="font-medium">Sala 2</dd></div>
+            <div className="flex justify-between"><dt className="text-gray-500">Sala</dt><dd className="font-medium">Sala 6 (fija)</dd></div>
             <div className="flex justify-between"><dt className="text-gray-500">Último mantenimiento</dt><dd className="font-medium">Vie 12 dic</dd></div>
             <div className="flex justify-between"><dt className="text-gray-500">Fallas abiertas</dt><dd className="font-medium text-red-600">1</dd></div>
           </dl>
@@ -222,7 +227,7 @@ function FichaScreen() {
             ['17 dic 10:12', 'Falla F-0042 reportada por Recepción', 'Puerto USB izquierdo no reconoce el lector', 'text-red-600'],
             ['12 dic 17:30', 'Mantenimiento de viernes', 'Batería regular, USB con falla', 'text-amber-600'],
             ['11 dic 13:00', 'Recibida en recepción', 'Pas. Jorge Méndez · Biométrico con INE · 2 h 15 min', 'text-gray-600'],
-            ['02 dic 09:00', 'Movida de Sala 3 a Sala 2', 'por Raúl (Sistemas)', 'text-gray-600'],
+            ['02 mar 2025 09:00', 'Ligada a Sala 6', 'por Raúl (Sistemas)', 'text-gray-600'],
           ].map(([d, t, s, c]) => (
             <li key={d} className="flex gap-4"><span className="w-28 shrink-0 text-xs text-gray-400">{d}</span><div><p className={`font-semibold ${c}`}>{t}</p><p className="text-xs text-gray-500">{s}</p></div></li>
           ))}
@@ -232,11 +237,16 @@ function FichaScreen() {
   );
 }
 
-function ReportarFallaModal() {
+function ReportarFallaModal({ recepcion = false }: { recepcion?: boolean }) {
   return (
     <Modal title="Reportar falla" icon={<AlertTriangle className="h-4 w-4" />} footer={<><Btn tone="ghost">Cancelar</Btn><Btn tone="danger">Registrar falla</Btn></>}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Equipo"><div className="flex rounded-xl bg-gray-100 p-1 text-sm font-medium"><span className="flex-1 rounded-lg bg-white py-1.5 text-center shadow-sm">Laptop LAP-04</span><span className="flex-1 py-1.5 text-center text-gray-500">Lector P320E09641</span></div></Field>
+        {recepcion
+          ? <Field label="Sala"><select className={inputCls}><option>Sala 6 · LAP-S06</option></select></Field>
+          : <Field label="Laptop"><select className={inputCls}><option>Sala 6 · LAP-S06</option><option>CAL-01 (firmas a calle)</option></select></Field>}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="¿Qué falla?"><div className="flex rounded-xl bg-gray-100 p-1 text-sm font-medium"><span className="flex-1 rounded-lg bg-white py-1.5 text-center shadow-sm">Laptop</span><span className="flex-1 py-1.5 text-center text-gray-500">Lector</span></div></Field>
         <Field label="Tipo de falla"><select className={inputCls}><option>Puerto USB</option><option>Batería</option><option>Pantalla</option><option>No enciende</option><option>Software / Firma</option><option>Lector no captura</option><option>Otra</option></select></Field>
       </div>
       <Field label="Descripción"><textarea rows={3} className={inputCls} defaultValue="El puerto USB izquierdo no reconoce el lector; con el derecho sí funciona." /></Field>
@@ -244,6 +254,7 @@ function ReportarFallaModal() {
         <Field label="¿Se puede seguir usando?"><select className={inputCls}><option>Sí, con limitaciones</option><option>No, retirar de la sala</option></select></Field>
         <Field label="Detectada por"><input className={inputCls} defaultValue="Mariana R. (Recepción)" /></Field>
       </div>
+      {recepcion && <p className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700"><Lock className="h-4 w-4" />Recepción solo puede reportar laptops de sala y sus lectores. Las de firmas a calle las reporta Sistemas.</p>}
       <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Si eliges “No, retirar de la sala”, la laptop pasa a <b>Con falla</b> y deja de aparecer como disponible en recepción.</p>
     </Modal>
   );
@@ -288,7 +299,7 @@ function BiometricosScreen() {
 function ColegioModal() {
   return (
     <Modal title="Reportar lector al Colegio de Notarios" icon={<FileText className="h-4 w-4" />} footer={<><Btn tone="ghost">Cancelar</Btn><Btn>Guardar reporte</Btn></>}>
-      <div className="rounded-xl bg-gray-50 p-3 text-sm"><b className="font-mono">P320E09641</b> · ligado a LAP-04 (Sala 2) · falla F-0041</div>
+      <div className="rounded-xl bg-gray-50 p-3 text-sm"><b className="font-mono">P320E09641</b> · ligado a LAP-S06 (Sala 6) · falla F-0041</div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Fecha del reporte"><input className={inputCls} defaultValue="17/12/2026" /></Field>
         <Field label="Folio del Colegio"><input className={inputCls} defaultValue="CNCDMX-2026-02011" /></Field>
@@ -339,12 +350,12 @@ function FallasScreen() {
 // ---------- 5. Mantenimiento de viernes ----------
 function MantenimientoScreen() {
   const rows = [
-    ['LAP-01', 'Buena', '92%', 'OK', '', 'done'],
-    ['LAP-02', 'Buena', '88%', 'OK', '', 'done'],
-    ['LAP-03', 'Regular', '74%', 'OK', 'Limpieza de teclado', 'done'],
-    ['LAP-04', 'Regular', '71%', 'Falla', 'USB izquierdo flojo; el lector se desconecta.', 'lab'],
-    ['LAP-05', '', '', '', '', 'pending'],
-    ['LAP-07', '', '', '', '', 'pending'],
+    ['LAP-S03 · Sala 3', 'Buena', '92%', 'OK', '', 'done'],
+    ['LAP-S04 · Sala 4', 'Buena', '88%', 'OK', '', 'done'],
+    ['LAP-S05 · Sala 5', 'Regular', '74%', 'OK', 'Limpieza de teclado', 'done'],
+    ['LAP-S06 · Sala 6', 'Regular', '71%', 'Falla', 'USB izquierdo flojo; el lector se desconecta.', 'lab'],
+    ['LAP-S07 · Sala 7', '', '', '', '', 'pending'],
+    ['LAP-S09 · Sala 9', '', '', '', '', 'pending'],
     ['CAL-01', '—', '', '', 'En calle, se revisa al regresar', 'skip'],
   ];
   const tone = (v: string) => v === 'Buena' || v === 'OK' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : v === 'Regular' ? 'bg-amber-50 text-amber-700 ring-amber-600/20' : v === 'Falla' || v === 'Mala' ? 'bg-red-50 text-red-700 ring-red-600/20' : 'bg-gray-50 text-gray-400 ring-gray-300/30';
@@ -381,7 +392,7 @@ function MantenimientoScreen() {
 function LaboratorioModal() {
   return (
     <Modal title="Enviar a laboratorio" icon={<FlaskConical className="h-4 w-4" />} footer={<><Btn tone="ghost">Mantener en sala</Btn><Btn tone="violet">Confirmar envío</Btn></>}>
-      <div className="rounded-xl bg-gray-50 p-3 text-sm"><b>LAP-04</b> · Sala 2 · Batería regular (71%) · USB con falla · 1 falla abierta (F-0042)</div>
+      <div className="rounded-xl bg-gray-50 p-3 text-sm"><b>LAP-S06</b> · Sala 6 · Batería regular (71%) · USB con falla · 1 falla abierta (F-0042)</div>
       <Field label="Motivo"><textarea rows={2} className={inputCls} defaultValue="Cambio de puerto USB izquierdo y revisión de batería." /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Laboratorio / proveedor"><input className={inputCls} defaultValue="Soporte externo" /></Field>
@@ -415,7 +426,7 @@ function RecepcionScreen() {
               </div>
               <div className="text-right">
                 <p className="text-xs text-gray-500">Entregada {l.since}</p>
-                <p className="text-lg font-bold text-gray-900">{l.id === 'LAP-03' ? '2 h 05 min' : l.id === 'LAP-01' ? '1 h 40 min' : '25 min'}</p>
+                <p className="text-lg font-bold text-gray-900">{l.id === 'LAP-S05' ? '2 h 05 min' : l.id === 'LAP-S03' ? '1 h 40 min' : '25 min'}</p>
                 <span className="mt-1 inline-block rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Recibir</span>
               </div>
             </Card>
@@ -425,6 +436,7 @@ function RecepcionScreen() {
           <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Disponibles para entregar ({avail.length})</p>
           {avail.map(l => <LaptopTile key={l.id} l={l} compact admin={false} />)}
           <p className="text-xs font-bold uppercase tracking-wide text-gray-500 pt-2">No disponibles</p>
+          <div className="flex justify-end"><span className="rounded-lg bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">Reportar falla de una sala</span></div>
           {laptops.filter(l => ['con_falla', 'laboratorio'].includes(l.state)).map(l => <LaptopTile key={l.id} l={l} compact admin={false} />)}
         </div>
       </div>
@@ -436,8 +448,8 @@ function EntregarModal() {
   return (
     <Modal title="Entregar laptop de sala" icon={<ConciergeBell className="h-4 w-4" />} footer={<><Btn tone="ghost">Cancelar</Btn><Btn>Registrar entrega</Btn></>}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Sala"><select className={inputCls}><option>Sala 3</option></select></Field>
-        <Field label="Laptop"><select className={inputCls}><option>LAP-05 · lector P320E09642 ✓</option></select></Field>
+        <Field label="Sala"><select className={inputCls}><option>Sala 7</option></select></Field>
+        <Field label="Laptop de la sala (fija)"><div className={`${inputCls} bg-gray-50`}>LAP-S07 · lector P320E09642 ✓</div></Field>
       </div>
       <Field label="Pasante"><select className={inputCls}><option>Paola Núñez</option>{pasantes.map(p => <option key={p}>{p}</option>)}</select></Field>
       <Field label="Tipo de firma">
@@ -480,9 +492,10 @@ function DirectorioScreen() {
 // ---------- 8. Usuarios y permisos ----------
 function UsuariosScreen() {
   const perms = [
-    ['Ver asignación por sala', true, true], ['Ver pasantes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
-    ['Reportar falla', true, true], ['Registrar mantenimiento del viernes', true, false], ['Enviar a laboratorio', true, false],
-    ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, salas, pasantes, abogados', true, false], ['Gestionar usuarios', true, false],
+    ['Ver asignación por sala y firmas a calle', true, true], ['Ver pasantes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
+    ['Reportar falla de laptops de sala y sus lectores', true, true], ['Entregar / recibir / reportar falla de firmas a calle', true, false],
+    ['Registrar mantenimiento del viernes', true, false], ['Enviar a laboratorio', true, false],
+    ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, pasantes, abogados; sustituir la laptop de una sala', true, false], ['Gestionar usuarios', true, false],
   ] as const;
   return (
     <>
@@ -502,7 +515,7 @@ function UsuariosScreen() {
               <tr key={p}><td className="px-4 py-2.5">{p}</td><td className="text-center">{a ? <CheckCircle2 className="mx-auto h-4 w-4 text-emerald-600" /> : <X className="mx-auto h-4 w-4 text-gray-300" />}</td><td className="text-center">{r ? <CheckCircle2 className="mx-auto h-4 w-4 text-emerald-600" /> : <X className="mx-auto h-4 w-4 text-gray-300" />}</td></tr>
             ))}</tbody>
           </table>
-          <p className="border-t border-gray-100 px-4 py-2.5 text-[11px] text-gray-500">Recepción en “Entregar/recibir” y “Reportar falla” es una propuesta a confirmar.</p>
+          <p className="border-t border-gray-100 px-4 py-2.5 text-[11px] text-gray-500">Las restricciones de Recepción se validan en la base de datos (RLS + funciones), no solo en pantalla.</p>
         </Card>
       </div>
     </>
@@ -522,6 +535,7 @@ const screens: Record<string, { role: Role; nav: string; body: ReactNode }> = {
   recepcion: { role: 'recepcion', nav: 'recepcion', body: <RecepcionScreen /> },
   entregar: { role: 'recepcion', nav: 'recepcion', body: <><RecepcionScreen /><EntregarModal /></> },
   recepcionista: { role: 'recepcion', nav: 'recepcionista', body: <SalasScreen admin={false} /> },
+  'falla-recepcion': { role: 'recepcion', nav: 'recepcion', body: <><RecepcionScreen /><ReportarFallaModal recepcion /></> },
   directorio: { role: 'recepcion', nav: 'directorio', body: <DirectorioScreen /> },
   usuarios: { role: 'admin', nav: 'usuarios', body: <UsuariosScreen /> },
 };

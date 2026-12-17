@@ -22,20 +22,34 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT role FROM profiles WHERE user_id = auth.uid() AND active
 $$;
 
--- ---------- 2. Salas ----------
-CREATE TYPE room_kind AS ENUM ('sala', 'calle');
+-- ---------- 2. Salas y grupos de laptops ----------
+-- Cada laptop pertenece a un grupo: 'sala' (8, una por sala, fija) o 'calle' (4).
+CREATE TYPE laptop_pool AS ENUM ('sala', 'calle');
+ALTER TABLE laptops ADD COLUMN pool laptop_pool NOT NULL DEFAULT 'sala';
+ALTER TABLE laptops ADD CONSTRAINT laptops_id_pool_key UNIQUE (id, pool);
 
+-- 8 salas: 3, 4, 5, 6, 7, 8, 9 y 11. Cada sala tiene EXACTAMENTE una laptop, y esa laptop no está en otra sala.
 CREATE TABLE rooms (
-  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name       text UNIQUE NOT NULL,          -- "Sala 1", "Firmas a calle"
-  kind       room_kind NOT NULL DEFAULT 'sala',
-  floor      text,
-  sort_order int NOT NULL DEFAULT 0,
-  active     boolean NOT NULL DEFAULT true
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  number      smallint UNIQUE NOT NULL,                 -- 3, 4, 5, 6, 7, 8, 9, 11
+  name        text GENERATED ALWAYS AS ('Sala ' || number) STORED,
+  laptop_id   text NOT NULL UNIQUE,                     -- 1 sala <-> 1 laptop
+  laptop_pool laptop_pool NOT NULL DEFAULT 'sala' CHECK (laptop_pool = 'sala'),
+  FOREIGN KEY (laptop_id, laptop_pool) REFERENCES laptops(id, pool) ON UPDATE CASCADE
+  -- la FK compuesta impide ligar una laptop de firmas a calle a una sala
+);
+-- Sustituir la laptop de una sala (p. ej. mientras otra está en laboratorio) es un
+-- UPDATE de rooms.laptop_id hecho solo por admin vía RPC, y queda en room_laptop_log.
+CREATE TABLE room_laptop_log (
+  id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  room_id     uuid NOT NULL REFERENCES rooms(id),
+  old_laptop  text,
+  new_laptop  text NOT NULL,
+  changed_by  uuid REFERENCES auth.users(id) DEFAULT auth.uid(),
+  changed_at  timestamptz NOT NULL DEFAULT now()
 );
 
-ALTER TABLE laptops ADD COLUMN room_id uuid REFERENCES rooms(id);
--- Estado operativo nuevo (convive con `status` mientras se migra el flujo de calle):
+-- Estado operativo (convive con `status` mientras se migra el flujo de calle):
 --   disponible | entregada (recepción) | en_calle | con_falla | laboratorio | baja
 CREATE TYPE laptop_condition AS ENUM ('disponible','entregada','en_calle','con_falla','laboratorio','baja');
 ALTER TABLE laptops ADD COLUMN condition laptop_condition NOT NULL DEFAULT 'disponible';
@@ -128,8 +142,9 @@ CREATE TYPE signature_type AS ENUM ('fe_hechos','biometrico_ine');
 
 CREATE TABLE room_loans (
   id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  laptop_id       text NOT NULL REFERENCES laptops(id),
   room_id         uuid NOT NULL REFERENCES rooms(id),
+  laptop_id       text NOT NULL REFERENCES laptops(id),   -- la laptop de la sala al momento del préstamo
+                                                          -- (se guarda por si después se sustituye)
   pasante_id      uuid NOT NULL REFERENCES pasantes(id),
   lawyer_id       uuid REFERENCES lawyers(id),
   signature       signature_type NOT NULL,
@@ -148,24 +163,29 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- ---------- 8. Funciones (RPC) atómicas ----------
 -- Cada una valida el rol, cambia la laptop y escribe el registro en UNA transacción
 -- (hoy el front hace 2-3 llamadas separadas y puede quedar a medias).
---   deliver_room_laptop(laptop_id, pasante_id, signature, lawyer_id?, expected_back?)  -> room_loans.id
---   receive_room_laptop(loan_id, notes?)
+--   deliver_room_laptop(room_id, pasante_id, signature, lawyer_id?, expected_back?)    -> room_loans.id   [admin, recepción]
+--       (la laptop se toma de rooms.laptop_id; recepción nunca elige laptop)
+--   receive_room_laptop(loan_id, notes?)                                               [admin, recepción]
 --   report_incident(laptop_id?, device_id?, category, description, blocks_use)          -> incidents.id
+--       admin: cualquier equipo. recepción: solo si la laptop (o la laptop del lector) es pool = 'sala'.
 --   resolve_incident(incident_id, resolution)
 --   save_maintenance_check(laptop_id, check_date, battery, battery_pct, usb, notes)
 --   send_to_lab(laptop_id, reason, provider?, expected_back?, reader_kept, maintenance_id?, incident_id?)  [solo admin]
 --   return_from_lab(lab_visit_id, result)                                              [solo admin]
 --   report_reader_to_colegio(device_id, colegio_date, colegio_folio, notes?)           [solo admin]
 --   replace_reader(old_device_id, new_device_id)                                       [solo admin]
---   move_laptop(laptop_id, room_id)                                                    [solo admin]
+--   swap_room_laptop(room_id, new_laptop_id)                                          [solo admin]
 --   assign_street_laptop / return_street_laptop  (= assignLaptop/returnLaptop actuales, movidas a SQL)
 
 -- ---------- 9. RLS (resumen) ----------
 -- Todas las tablas: ENABLE ROW LEVEL SECURITY, y se BORRAN las políticas
 -- "Allow all operations for everyone" de laptops y assignments.
 --   admin_sistemas : SELECT/INSERT/UPDATE/DELETE en todo.
---   recepcion      : SELECT en rooms, laptops, biometric_devices, pasantes, lawyers, room_loans;
---                    escribir solo vía RPC deliver/receive_room_laptop y report_incident (a confirmar).
+--   recepcion      : SELECT en rooms, laptops (sala y calle), biometric_devices, pasantes, lawyers,
+--                    room_loans, incidents.
+--                    Sin INSERT/UPDATE/DELETE directo en ninguna tabla: escribe SOLO vía las RPC
+--                    deliver_room_laptop, receive_room_laptop y report_incident, que rechazan
+--                    cualquier laptop con pool = 'calle'. assignments (calle): solo lectura.
 --   anon           : nada, salvo lo que se decida conservar de la vista pública (ver preguntas).
 -- Ejemplo:
 -- CREATE POLICY admin_all ON laptops FOR ALL TO authenticated
