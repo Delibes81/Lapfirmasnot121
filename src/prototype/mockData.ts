@@ -15,7 +15,7 @@ export interface MockReader {
   colegioDate?: string; colegioFolio?: string; replaces?: string; replacedBy?: string; since: string;
 }
 
-// 8 salas fijas, cada una con exactamente UNA laptop ligada; más 4 laptops de firmas a calle.
+// 8 salas fijas, cada una con exactamente UNA laptop ligada; más 5 laptops de firmas a calle.
 export const SALAS = [3, 4, 5, 6, 7, 8, 9, 11];
 export const rooms: Room[] = [
   ...SALAS.map(n => ({ id: `s${n}`, name: `Sala ${n}`, kind: 'sala' as const })),
@@ -36,6 +36,7 @@ export const laptops: MockLaptop[] = [
   { id: 'CAL-02', name: 'Calle 2', model: 'Lenovo ThinkPad E14', roomId: 'calle', state: 'disponible', readerId: 'c2' },
   { id: 'CAL-03', name: 'Calle 3', model: 'HP ProBook 440', roomId: 'calle', state: 'en_calle', readerId: 'c3', holder: 'Lic. Herrera · Pas. Vega', since: '09:15' },
   { id: 'CAL-04', name: 'Calle 4', model: 'HP ProBook 440', roomId: 'calle', state: 'disponible', readerId: 'c4' },
+  { id: 'CAL-05', name: 'Calle 5', model: 'Dell Latitude 3440', roomId: 'calle', state: 'en_calle', readerId: 'c5', holder: 'Lic. Jiménez · Pas. Núñez', since: '10:45' },
 ];
 
 export const readers: MockReader[] = [
@@ -51,6 +52,7 @@ export const readers: MockReader[] = [
   { id: 'c2', serial: 'P320E09647', laptopId: 'CAL-02', state: 'activo', since: '2025-06-10' },
   { id: 'c3', serial: 'P320E09648', laptopId: 'CAL-03', state: 'activo', since: '2025-06-10' },
   { id: 'c4', serial: 'P320E09649', laptopId: 'CAL-04', state: 'activo', since: '2025-06-10' },
+  { id: 'c5', serial: 'P320E09650', laptopId: 'CAL-05', state: 'activo', since: '2025-06-10' },
   { id: 'b0', serial: 'P320E08870', laptopId: null, state: 'baja', since: '2026-08-21' },
 ];
 

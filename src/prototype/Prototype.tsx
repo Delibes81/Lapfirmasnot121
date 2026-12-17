@@ -162,7 +162,7 @@ function SalasScreen({ admin }: { admin: boolean }) {
   const counts = (st: LaptopState) => laptops.filter(l => l.state === st).length;
   return (
     <>
-      <PageTitle title="Asignación por sala" subtitle={admin ? '8 salas, cada una con su laptop fija. Más las 4 laptops de firmas a calle.' : 'Entrega, recibe y reporta fallas de las laptops de sala. Firmas a calle: solo consulta.'}
+      <PageTitle title="Asignación por sala" subtitle={admin ? '8 salas, cada una con su laptop fija. Más las 5 laptops de firmas a calle.' : 'Entrega, recibe y reporta fallas de las laptops de sala. Firmas a calle: solo consulta.'}
         action={admin ? <Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Sustituir laptop de una sala</Btn> : undefined} />
       <div className="mb-5 grid grid-cols-5 gap-3">
         {(Object.keys(laptopState) as LaptopState[]).map(k => (
@@ -178,8 +178,8 @@ function SalasScreen({ admin }: { admin: boolean }) {
         ))}
       </div>
       <Card className="mt-4 p-4">
-        <div className="mb-3 flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Car className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">Firmas a calle</p><p className="text-[11px] text-gray-500">{admin ? '4 laptops que salen con abogado y pasante (flujo de asignación actual, con módem)' : 'Solo consulta: las entregas y fallas de estas laptops las registra Sistemas'}</p></div></div>
-        <div className="grid grid-cols-4 gap-2">{laptops.filter(l => l.roomId === 'calle').map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}</div>
+        <div className="mb-3 flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Car className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">Firmas a calle</p><p className="text-[11px] text-gray-500">{admin ? '5 laptops que salen con abogado y pasante (flujo de asignación actual, con módem)' : 'Solo consulta: las entregas y fallas de estas laptops las registra Sistemas'}</p></div></div>
+        <div className="grid grid-cols-5 gap-2">{laptops.filter(l => l.roomId === 'calle').map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}</div>
       </Card>
     </>
   );
@@ -361,7 +361,7 @@ function MantenimientoScreen() {
   const tone = (v: string) => v === 'Buena' || v === 'OK' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : v === 'Regular' ? 'bg-amber-50 text-amber-700 ring-amber-600/20' : v === 'Falla' || v === 'Mala' ? 'bg-red-50 text-red-700 ring-red-600/20' : 'bg-gray-50 text-gray-400 ring-gray-300/30';
   return (
     <>
-      <PageTitle title="Mantenimiento del viernes" subtitle="Viernes 18 de diciembre de 2026 · 4 de 12 revisadas" action={<div className="flex gap-2"><Btn tone="ghost" icon={<CalendarDays className="h-4 w-4" />}>Viernes anteriores</Btn><Btn icon={<CheckCircle2 className="h-4 w-4" />}>Cerrar revisión</Btn></div>} />
+      <PageTitle title="Mantenimiento del viernes" subtitle="Viernes 18 de diciembre de 2026 · 4 de 13 revisadas" action={<div className="flex gap-2"><Btn tone="ghost" icon={<CalendarDays className="h-4 w-4" />}>Viernes anteriores</Btn><Btn icon={<CheckCircle2 className="h-4 w-4" />}>Cerrar revisión</Btn></div>} />
       <div className="mb-4 h-2 overflow-hidden rounded-full bg-gray-200"><div className="h-full w-1/3 rounded-full bg-notaria-600" /></div>
       <Card className="overflow-hidden">
         <table className="w-full text-sm">

@@ -20,9 +20,9 @@ SQL completo en [`modelo-propuesto.sql`](./modelo-propuesto.sql) (está en `docs
 | `lab_visits` | nueva | "Enviar a laboratorio": motivo, proveedor, regreso estimado, resultado. Solo puede haber un envío abierto por laptop |
 | `room_loans` | nueva | Recepción: sala (la laptop sale de la sala) + pasante + tipo de firma (fe de hechos / biométricos con INE) + horas de entrega y recepción |
 
-Inventario: **12 laptops** = 8 de sala (una por sala, fija) + 4 de firmas a calle.
+Inventario: **13 laptops** = 8 de sala (una por sala, fija) + 5 de firmas a calle.
 
-Lo que **no** cambia: `assignments` y el flujo actual (abogado, pasante y módem) quedan para las 4 laptops de **firmas a calle**, y solo Sistemas las opera.
+Lo que **no** cambia: `assignments` y el flujo actual (abogado, pasante y módem) quedan para las 5 laptops de **firmas a calle**, y solo Sistemas las opera.
 
 Reglas que se cumplen en la base de datos, no solo en pantalla:
 - Una sala tiene una sola laptop y una laptop está en una sola sala. Una laptop de calle no puede ligarse a una sala (FK compuesta con `pool`).
@@ -102,7 +102,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 
 ## 6. Decisiones tomadas
 
-- 8 salas fijas (3, 4, 5, 6, 7, 8, 9 y 11), cada una con exactamente una laptop, más 4 laptops de firmas a calle.
+- 8 salas fijas (3, 4, 5, 6, 7, 8, 9 y 11), cada una con exactamente una laptop, más 5 laptops de firmas a calle.
 - Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
 
 ## 7. Preguntas pendientes
@@ -111,7 +111,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 2. "Horas": ¿basta hora de entrega y de recepción (y la duración se calcula), o también hace falta una hora programada o un regreso estimado?
 3. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
 4. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
-5. Mantenimiento del viernes: ¿incluye las 4 de calle o solo las de sala?
+5. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
 6. Si la laptop de una sala se va a laboratorio, ¿se le pone otra temporal (sustitución) o la sala se queda sin laptop?
 7. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
 

@@ -23,7 +23,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 -- ---------- 2. Salas y grupos de laptops ----------
--- Cada laptop pertenece a un grupo: 'sala' (8, una por sala, fija) o 'calle' (4).
+-- Cada laptop pertenece a un grupo: 'sala' (8, una por sala, fija) o 'calle' (5).
+-- El número 5 es inventario, no una restricción: si llega otra laptop de calle no hay que cambiar el esquema.
 CREATE TYPE laptop_pool AS ENUM ('sala', 'calle');
 ALTER TABLE laptops ADD COLUMN pool laptop_pool NOT NULL DEFAULT 'sala';
 ALTER TABLE laptops ADD CONSTRAINT laptops_id_pool_key UNIQUE (id, pool);
