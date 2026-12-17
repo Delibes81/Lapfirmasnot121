@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Eye, Settings, LogOut } from 'lucide-react';
+import { Eye, Settings, LogOut, ConciergeBell, ShieldAlert } from 'lucide-react';
 import PublicView from './components/PublicView';
 import AdminView from './components/AdminView';
+import ReceptionView from './components/ReceptionView';
 import LoginModal from './components/LoginModal';
 import { Laptop, ViewMode } from './types';
 import { laptopService } from './services/laptopService';
@@ -13,7 +14,8 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const { signOut, isAuthenticated } = useAuth();
+  const { signOut, isAuthenticated, isAdmin, isReception, displayName, loading: authLoading } = useAuth();
+  const staffLabel = isReception ? 'Recepción' : 'Administrador';
 
   // Initialize data
   useEffect(() => {
@@ -25,11 +27,7 @@ function App() {
       setLoading(true);
       setError(null);
       
-      // Test Supabase connection first
-      console.log('Testing Supabase connection...');
       const laptopsData = await laptopService.getAllLaptops();
-      
-      console.log('Laptops cargadas:', laptopsData); // Debug
       setLaptops(laptopsData);
     } catch (err) {
       console.error('Error loading data:', err);
@@ -151,14 +149,17 @@ function App() {
               <button
                 onClick={handleAdminClick}
                 className={`inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  viewMode === 'admin'
+                  viewMode !== 'public'
                     ? 'bg-notaria-100 text-notaria-700 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
-                <Settings className="h-4 w-4 mr-2" />
-                Administrador
+                {isReception ? <ConciergeBell className="h-4 w-4 mr-2" /> : <Settings className="h-4 w-4 mr-2" />}
+                {isAuthenticated ? staffLabel : 'Personal'}
               </button>
+              {isAuthenticated && displayName && (
+                <span className="hidden md:inline text-xs text-gray-500 px-2">{displayName}</span>
+              )}
               
               {isAuthenticated && (
                 <button
@@ -180,11 +181,28 @@ function App() {
           <PublicView laptops={laptops} />
         ) : (
           isAuthenticated ? (
-            <AdminView 
-              laptops={laptops}
-              setLaptops={setLaptops}
-              onDataChange={refreshData}
-            />
+            authLoading ? (
+              <div className="py-12 text-center text-gray-600">Revisando permisos...</div>
+            ) : isAdmin ? (
+              <AdminView
+                laptops={laptops}
+                setLaptops={setLaptops}
+                onDataChange={refreshData}
+                displayName={displayName ?? 'Sistemas'}
+              />
+            ) : isReception ? (
+              <ReceptionView laptops={laptops} displayName={displayName ?? 'Recepción'} onDataChange={refreshData} />
+            ) : (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center max-w-sm">
+                  <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <ShieldAlert className="h-8 w-8 text-amber-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Tu cuenta todavía no tiene permisos</h3>
+                  <p className="text-gray-600">Pide a sistemas que te den el rol de administrador o de recepción.</p>
+                </div>
+              </div>
+            )
           ) : (
             <div className="flex items-center justify-center py-12">
               <div className="text-center">

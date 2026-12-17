@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Laptop as LaptopIcon, CheckCircle, Clock, Settings } from 'lucide-react';
-import { Laptop, Lawyer, BiometricDevice, Pasante } from '../types';
+import { Laptop, Lawyer, BiometricDevice, Pasante, Room } from '../types';
 import LaptopCard from './LaptopCard';
 import EditLaptopModal from './EditLaptopModal';
 import AssignmentModal from './AssignmentModal';
@@ -9,6 +9,7 @@ import { laptopService } from '../services/laptopService';
 import { lawyerService } from '../services/lawyerService';
 import { biometricService } from '../services/biometricService';
 import { pasanteService } from '../services/pasanteService';
+import { roomService } from '../services/roomService';
 
 interface LaptopManagementProps {
   laptops: Laptop[];
@@ -24,6 +25,10 @@ export default function LaptopManagement({ laptops, setLaptops, onDataChange }: 
   const [lawyers, setLawyers] = useState<Lawyer[]>([]);
   const [biometricDevices, setBiometricDevices] = useState<BiometricDevice[]>([]);
   const [pasantes, setPasantes] = useState<Pasante[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  React.useEffect(() => {
+    roomService.getAll().then(setRooms).catch(console.error);
+  }, []);
   
   const totalLaptops = laptops.length;
   const availableLaptops = laptops.filter(l => l.status === 'disponible').length;
@@ -228,6 +233,7 @@ export default function LaptopManagement({ laptops, setLaptops, onDataChange }: 
             showAssignButton={true}
             showMaintenanceButton={true}
             showDeleteButton={true}
+            roomName={rooms.find(r => r.id === laptop.roomId)?.name}
           />
         ))}
       </div>

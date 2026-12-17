@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit3, Trash2, Fingerprint, Hash } from 'lucide-react';
-import { BiometricDevice } from '../types';
+import { Plus, Edit3, Trash2, Fingerprint, Hash, Laptop as LaptopIcon } from 'lucide-react';
+import { BiometricDevice, Laptop } from '../types';
+import { biometricStatusLabel, formatDate } from '../lib/labels';
 import { biometricService } from '../services/biometricService';
 import AddBiometricModal from './AddBiometricModal';
 import EditBiometricModal from './EditBiometricModal';
 
-export default function BiometricManagement() {
+export default function BiometricManagement({ laptops = [] }: { laptops?: Laptop[] }) {
   const [devices, setDevices] = useState<BiometricDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -37,6 +38,17 @@ export default function BiometricManagement() {
       device.id === updatedDevice.id ? updatedDevice : device
     ));
     setEditingDevice(null);
+  };
+
+  // Ligar el lector a una laptop (un lector activo por laptop).
+  const handleLink = async (device: BiometricDevice, laptopId: string) => {
+    try {
+      const updated = await biometricService.updateBiometricDevice(device.id, { laptopId: laptopId || null });
+      setDevices(prev => prev.map(d => (d.id === updated.id ? updated : d)));
+    } catch (error) {
+      console.error('Error linking biometric device:', error);
+      alert('No se pudo ligar el lector. Revisa que esa laptop no tenga ya otro lector activo.');
+    }
   };
 
   const handleDeleteDevice = async (deviceId: string) => {
@@ -102,7 +114,7 @@ export default function BiometricManagement() {
           {devices.map((device) => (
             <div
               key={device.id}
-              className="group bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-gray-200/50 p-6 hover:shadow-2xl transition-all duration-500 hover:scale-105 hover:-translate-y-2 relative overflow-hidden"
+              className="group bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-gray-200/50 p-6 hover:shadow-2xl transition-all duration-500 relative overflow-hidden"
             >
               {/* Background Gradient */}
               <div className="absolute inset-0 bg-gradient-to-br from-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -146,6 +158,29 @@ export default function BiometricManagement() {
                   </span>
                   <span className="font-mono text-gray-800 font-semibold">{device.serialNumber}</span>
                 </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500 font-medium">Estado</span>
+                  <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
+                    device.status === 'activo' ? 'bg-emerald-50 text-emerald-700' : device.status === 'baja' ? 'bg-gray-100 text-gray-600' : 'bg-red-50 text-red-700'
+                  }`}>{biometricStatusLabel[device.status]}</span>
+                </div>
+                {device.colegioFolio && (
+                  <p className="text-xs text-gray-600">Folio Colegio: <span className="font-mono">{device.colegioFolio}</span> · {formatDate(device.colegioReportedAt)}</p>
+                )}
+                <label className="block text-sm">
+                  <span className="text-gray-500 font-medium flex items-center mb-1"><LaptopIcon className="h-4 w-4 mr-1" />Laptop ligada</span>
+                  <select
+                    value={device.laptopId ?? ''}
+                    disabled={device.status === 'baja'}
+                    onChange={e => handleLink(device, e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-sm"
+                  >
+                    <option value="">Sin laptop (de repuesto)</option>
+                    {laptops.map(l => (
+                      <option key={l.id} value={l.id}>{l.name || l.id}</option>
+                    ))}
+                  </select>
+                </label>
                 <div className="text-xs text-gray-500 text-center">
                   Agregado: {new Date(device.createdAt).toLocaleDateString('es-ES')}
                 </div>

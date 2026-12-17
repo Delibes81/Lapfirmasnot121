@@ -1,4 +1,4 @@
-import { Laptop as LaptopIcon, Edit3, User, Fingerprint, CheckCircle, Clock, Settings, Trash2, EyeOff, Wifi } from 'lucide-react';
+import { Laptop as LaptopIcon, Edit3, User, Fingerprint, CheckCircle, Clock, Settings, Trash2, EyeOff, Wifi, MapPin, Car } from 'lucide-react';
 import { Laptop } from '../types';
 
 interface LaptopCardProps {
@@ -12,6 +12,7 @@ interface LaptopCardProps {
   showAssignButton?: boolean;
   showMaintenanceButton?: boolean;
   showDeleteButton?: boolean;
+  roomName?: string | null;
 }
 
 export default function LaptopCard({ 
@@ -24,7 +25,8 @@ export default function LaptopCard({
   showEditButton = false, 
   showAssignButton = false,
   showMaintenanceButton = false,
-  showDeleteButton = false
+  showDeleteButton = false,
+  roomName
 }: LaptopCardProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -113,6 +115,20 @@ export default function LaptopCard({
             {laptop.name ? <span className="mx-1 text-gray-300">•</span> : null}
             {laptop.brand} {laptop.model}
           </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {laptop.locationType === 'sala' ? (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-notaria-50 text-notaria-700 ring-1 ring-notaria-200">
+                <MapPin className="h-3 w-3 mr-1" />{roomName ?? 'Sala sin asignar'}
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
+                <Car className="h-3 w-3 mr-1" />Firmas a calle
+              </span>
+            )}
+            {laptop.inventoryNumber && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-gray-100 text-gray-700">{laptop.inventoryNumber}</span>
+            )}
+          </div>
         </div>
 
         {/* Distinctive Info Lines */}

@@ -3,6 +3,8 @@ import { X, Laptop, Building, Hash, Fingerprint } from 'lucide-react';
 import { Laptop as LaptopType, BiometricDevice } from '../types';
 import { laptopService } from '../services/laptopService';
 import { biometricService } from '../services/biometricService';
+import InventoryFields from './InventoryFields';
+import { InventoryValues, emptyInventory, toInventoryPayload } from '../lib/inventory';
 
 interface AddLaptopModalProps {
   onAdd: (laptop: LaptopType) => void;
@@ -20,6 +22,7 @@ export default function AddLaptopModal({ onAdd, onClose, existingLaptops }: AddL
     isPublic: true
   });
 
+  const [inventory, setInventory] = useState<InventoryValues>(emptyInventory);
   const [existingBiometrics, setExistingBiometrics] = useState<BiometricDevice[]>([]);
   
   React.useEffect(() => {
@@ -61,7 +64,8 @@ export default function AddLaptopModal({ onAdd, onClose, existingLaptops }: AddL
         model: formData.model,
         serialNumber: formData.serialNumber,
         defaultBiometric: formData.defaultBiometric || null,
-        isPublic: formData.isPublic
+        isPublic: formData.isPublic,
+        ...toInventoryPayload(inventory)
       };
 
       const createdLaptop = await laptopService.createLaptop(newLaptop);
@@ -81,7 +85,7 @@ export default function AddLaptopModal({ onAdd, onClose, existingLaptops }: AddL
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center">
             <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center mr-3">
@@ -197,6 +201,8 @@ export default function AddLaptopModal({ onAdd, onClose, existingLaptops }: AddL
               ))}
             </select>
           </div>
+
+          <InventoryFields value={inventory} onChange={setInventory} />
 
           {/* isPublic Toggle */}
           <div className="flex items-center">

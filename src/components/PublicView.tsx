@@ -1,7 +1,9 @@
 import React from 'react';
-import { Laptop as LaptopIcon, Grid3X3, List, BarChart3, User, Fingerprint, CheckCircle, Clock, Settings, Search, Send, Wifi } from 'lucide-react';
+import { Laptop as LaptopIcon, Grid3X3, List, BarChart3, User, Fingerprint, CheckCircle, Clock, Settings, Search, Send, Wifi, AlertTriangle } from 'lucide-react';
 import { Laptop as LaptopType } from '../types';
 import RequestLaptopModal from './RequestLaptopModal';
+import ReportIssueModal from './ReportIssueModal';
+import { roomService } from '../services/roomService';
 
 interface PublicViewProps {
   laptops: LaptopType[];
@@ -14,6 +16,15 @@ export default function PublicView({ laptops }: PublicViewProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [showRequestModal, setShowRequestModal] = React.useState(false);
   const [initialRequestedLaptopId, setInitialRequestedLaptopId] = React.useState<string | undefined>();
+  const [showReportModal, setShowReportModal] = React.useState(false);
+  const [roomNames, setRoomNames] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    roomService
+      .getAll()
+      .then(r => setRoomNames(Object.fromEntries(r.map(x => [x.id, x.name]))))
+      .catch(() => setRoomNames({}));
+  }, []);
 
   const visibleLaptops = laptops.filter(laptop => laptop.isPublic !== false);
 
@@ -148,6 +159,13 @@ export default function PublicView({ laptops }: PublicViewProps) {
         >
           <Send className="w-4 h-4 mr-2" />
           Solicitar Equipo
+        </button>
+        <button
+          onClick={() => setShowReportModal(true)}
+          className="w-full md:w-auto bg-white border border-red-200 text-red-700 hover:bg-red-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center shrink-0"
+        >
+          <AlertTriangle className="w-4 h-4 mr-2" />
+          Reportar falla
         </button>
       </div>
 
@@ -513,6 +531,10 @@ export default function PublicView({ laptops }: PublicViewProps) {
       )}
 
       {/* Modal for Requests */}
+      {showReportModal && (
+        <ReportIssueModal laptops={laptops} roomNames={roomNames} onClose={() => setShowReportModal(false)} />
+      )}
+
       {showRequestModal && (
         <RequestLaptopModal
           availableLaptops={strictlyAvailableLaptops}

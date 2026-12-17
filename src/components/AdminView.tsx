@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, History, Settings, Fingerprint, Users, User, Inbox } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Plus, History, Settings, Fingerprint, Users, User, Inbox, DoorOpen, ClipboardList, Wrench } from 'lucide-react';
 import LaptopManagement from './LaptopManagement';
 import HistoryPanel from './HistoryPanel';
 import BiometricManagement from './BiometricManagement';
@@ -7,7 +7,12 @@ import LawyerManagement from './LawyerManagement';
 import PasanteManagement from './PasanteManagement';
 import AddLaptopModal from './AddLaptopModal';
 import RequestsPanel from './RequestsPanel';
-import { Laptop, Assignment } from '../types';
+import RoomManagement from './RoomManagement';
+import IncidentLog from './IncidentLog';
+import MaintenancePanel from './MaintenancePanel';
+import { roomService } from '../services/roomService';
+import { incidentService } from '../services/incidentService';
+import { Laptop, Assignment, Room } from '../types';
 import { assignmentService } from '../services/assignmentService';
 import { requestService } from '../services/requestService';
 
@@ -15,12 +20,24 @@ interface AdminViewProps {
   laptops: Laptop[];
   setLaptops: React.Dispatch<React.SetStateAction<Laptop[]>>;
   onDataChange: () => void;
+  displayName: string;
 }
 
-type AdminTab = 'management' | 'biometric' | 'lawyers' | 'pasantes' | 'history' | 'requests';
+export type AdminTab = 'management' | 'rooms' | 'incidents' | 'maintenance' | 'biometric' | 'lawyers' | 'pasantes' | 'history' | 'requests';
 
-export default function AdminView({ laptops, setLaptops, onDataChange }: AdminViewProps) {
+export default function AdminView({ laptops, setLaptops, onDataChange, displayName }: AdminViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('management');
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [openIncidents, setOpenIncidents] = useState(0);
+  const roomNames = useMemo(() => Object.fromEntries(rooms.map(r => [r.id, r.name])), [rooms]);
+
+  useEffect(() => {
+    roomService.getAll().then(setRooms).catch(console.error);
+    incidentService
+      .getAll()
+      .then(list => setOpenIncidents(list.filter(i => i.status === 'abierta').length))
+      .catch(console.error);
+  }, [activeTab]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [assignmentsLoading, setAssignmentsLoading] = useState(false);
@@ -50,6 +67,18 @@ export default function AdminView({ laptops, setLaptops, onDataChange }: AdminVi
     }
   }, [activeTab]);
 
+  const tabs: { id: AdminTab; label: string; icon: JSX.Element; badge?: number }[] = [
+    { id: 'management', label: 'Equipos', icon: <Settings className="h-4 w-4 mr-2" /> },
+    { id: 'rooms', label: 'Salas', icon: <DoorOpen className="h-4 w-4 mr-2" /> },
+    { id: 'incidents', label: 'Bitácora de fallas', icon: <ClipboardList className="h-4 w-4 mr-2" />, badge: openIncidents },
+    { id: 'maintenance', label: 'Mantenimiento', icon: <Wrench className="h-4 w-4 mr-2" /> },
+    { id: 'biometric', label: 'Biométricos', icon: <Fingerprint className="h-4 w-4 mr-2" /> },
+    { id: 'lawyers', label: 'Personas', icon: <Users className="h-4 w-4 mr-2" /> },
+    { id: 'pasantes', label: 'Pasantes', icon: <User className="h-4 w-4 mr-2" /> },
+    { id: 'history', label: 'Historial', icon: <History className="h-4 w-4 mr-2" /> },
+    { id: 'requests', label: 'Solicitudes', icon: <Inbox className="h-4 w-4 mr-2" />, badge: pendingRequestsCount }
+  ];
+
   const addLaptop = (newLaptop: Laptop) => {
     setLaptops([...laptops, newLaptop]);
     setShowAddModal(false);
@@ -75,78 +104,24 @@ export default function AdminView({ laptops, setLaptops, onDataChange }: AdminVi
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex space-x-1 mt-6 bg-gray-100 p-1 rounded-xl">
-          <button
-            onClick={() => setActiveTab('management')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'management'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Settings className="h-4 w-4 mr-2" />
-            Gestión de Equipos
-          </button>
-          <button
-            onClick={() => setActiveTab('biometric')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'biometric'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Fingerprint className="h-4 w-4 mr-2" />
-            Biométricos
-          </button>
-          <button
-            onClick={() => setActiveTab('lawyers')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'lawyers'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Users className="h-4 w-4 mr-2" />
-            Personas
-          </button>
-          <button
-            onClick={() => setActiveTab('pasantes')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'pasantes'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <User className="h-4 w-4 mr-2" />
-            Pasantes
-          </button>
-          <button
-            onClick={() => setActiveTab('history')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'history'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <History className="h-4 w-4 mr-2" />
-            Historial
-          </button>
-          <button
-            onClick={() => setActiveTab('requests')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all relative ${
-              activeTab === 'requests'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Inbox className="h-4 w-4 mr-2" />
-            Solicitudes
-            {pendingRequestsCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
-                {pendingRequestsCount}
-              </span>
-            )}
-          </button>
+        <div className="flex flex-wrap gap-1 mt-6 bg-gray-100 p-1 rounded-xl">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id)}
+              className={`flex-1 min-w-[140px] flex items-center justify-center px-3 py-2 rounded-lg text-sm font-medium transition-all relative ${
+                activeTab === t.id ? 'bg-white text-notaria-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              {t.icon}
+              {t.label}
+              {!!t.badge && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -157,8 +132,14 @@ export default function AdminView({ laptops, setLaptops, onDataChange }: AdminVi
           setLaptops={setLaptops}
           onDataChange={onDataChange}
         />
+      ) : activeTab === 'rooms' ? (
+        <RoomManagement laptops={laptops} />
+      ) : activeTab === 'incidents' ? (
+        <IncidentLog laptops={laptops} roomNames={roomNames} displayName={displayName} onLaptopsChanged={onDataChange} />
+      ) : activeTab === 'maintenance' ? (
+        <MaintenancePanel laptops={laptops} roomNames={roomNames} displayName={displayName} onGoToLog={() => setActiveTab('incidents')} />
       ) : activeTab === 'biometric' ? (
-        <BiometricManagement />
+        <BiometricManagement laptops={laptops} />
       ) : activeTab === 'lawyers' ? (
         <LawyerManagement />
       ) : activeTab === 'pasantes' ? (

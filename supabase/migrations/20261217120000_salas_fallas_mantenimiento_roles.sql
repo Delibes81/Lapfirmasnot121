@@ -208,6 +208,20 @@ BEGIN
     NEW.laptop_id := v_laptop;
   END IF;
 
+  -- Falla de lector reportada desde la laptop: se liga al lector activo de esa laptop.
+  IF NEW.equipment_type = 'biometrico' AND NEW.biometric_device_id IS NULL AND v_laptop IS NOT NULL THEN
+    SELECT id INTO NEW.biometric_device_id
+      FROM biometric_devices
+     WHERE laptop_id = v_laptop AND status <> 'baja'
+     LIMIT 1;
+  END IF;
+
+  -- El lector con falla queda marcado para que se vea en Biométricos.
+  IF NEW.equipment_type = 'biometrico' AND NEW.biometric_device_id IS NOT NULL THEN
+    UPDATE biometric_devices SET status = 'con_falla'
+     WHERE id = NEW.biometric_device_id AND status = 'activo';
+  END IF;
+
   IF v_laptop IS NOT NULL THEN
     IF NEW.room_id IS NULL THEN
       SELECT room_id INTO NEW.room_id FROM laptops WHERE id = v_laptop;
@@ -469,3 +483,12 @@ CREATE POLICY user_roles_admin_write  ON user_roles FOR ALL TO authenticated USI
 -- UNION ALL
 -- SELECT id, 'recepcion', 'Recepción 2' FROM auth.users WHERE email = 'CORREO_RECEPCION_2'
 -- ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role, display_name = EXCLUDED.display_name;
+
+-- ---------------------------------------------------------------------------
+-- 12. Salas de la notaría (8 laptops de sala, una por sala según lo indicado)
+--     Las 4 laptops de firmas a calle no llevan sala (location_type = 'calle').
+-- ---------------------------------------------------------------------------
+INSERT INTO rooms (name) VALUES
+  ('Sala 3'), ('Sala 4'), ('Sala 5'), ('Sala 6'),
+  ('Sala 7'), ('Sala 8'), ('Sala 9'), ('Sala 11')
+ON CONFLICT (name) DO NOTHING;
