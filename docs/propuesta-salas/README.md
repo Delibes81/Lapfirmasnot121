@@ -11,7 +11,7 @@ SQL completo en [`modelo-propuesto.sql`](./modelo-propuesto.sql) (está en `docs
 |---|---|---|
 | `profiles` | nueva | Usuario de Supabase Auth → nombre + rol (`admin_sistemas` / `recepcion`) |
 | `rooms` | nueva | Las 8 salas (3, 4, 5, 6, 7, 8, 9 y 11). Cada una con **exactamente una laptop fija** (`laptop_id` único) |
-| `room_laptop_log` | nueva | Registro de sustituciones de la laptop de una sala (solo admin) |
+| `room_laptop_log` | nueva | Registro de reemplazos definitivos de la laptop de una sala (solo admin) |
 | `laptops` | + `pool`, + `condition` | Grupo (`sala` o `calle`) y estado operativo: disponible, entregada, en calle, con falla, laboratorio, baja |
 | `biometric_devices` | + `laptop_id`, `status`, `colegio_date`, `colegio_folio`, `replaces_id`, `notes` | Lector ligado a su laptop (uno vivo por laptop) con estado; fecha y folio obligatorios si está reportado al Colegio |
 | `biometric_status_log` | nueva | Historial de cambios de estado de cada lector (lo llena un trigger) |
@@ -27,6 +27,7 @@ Lo que **no** cambia: `assignments` y el flujo actual (abogado, pasante y módem
 Reglas que se cumplen en la base de datos, no solo en pantalla:
 - Una sala tiene una sola laptop y una laptop está en una sola sala. Una laptop de calle no puede ligarse a una sala (FK compuesta con `pool`).
 - Recepción no puede registrar nada sobre laptops de firmas a calle (las RPC lo rechazan).
+- Si la laptop de una sala está en laboratorio, la sala queda sin laptop: no se puede entregar en esa sala y no existe laptop temporal.
 - Una laptop no se puede entregar dos veces (índice único sobre el préstamo abierto).
 - Una firma "biométricos con INE" exige un lector registrado.
 - Un lector "reportado al Colegio" debe tener fecha y folio.
@@ -41,10 +42,10 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 | `report_incident` | admin (todo); recepción (solo laptops de sala y sus lectores) | Botón **Reportar falla**; si "no se puede usar", la laptop pasa a `con_falla` y el lector a `con_falla` |
 | `resolve_incident` | admin | Cierra la falla con su resolución |
 | `save_maintenance_check` | admin | Guarda la revisión del viernes de una laptop |
-| `send_to_lab` / `return_from_lab` | admin (encargado) | Botón **Enviar a laboratorio** y su regreso |
+| `send_to_lab` / `return_from_lab` | admin (encargado) | Botón **Enviar a laboratorio** y su regreso. Mientras tanto la sala queda **sin laptop** |
 | `report_reader_to_colegio` | admin | Estado `reportado_colegio` con fecha y folio |
 | `replace_reader` | admin | Liga el lector nuevo (`reemplazo`) a la laptop y desliga el anterior |
-| `swap_room_laptop` | admin | Sustituye la laptop fija de una sala y lo registra |
+| `replace_room_laptop` | admin | Reemplazo **definitivo** de la laptop de una sala (la anterior se da de baja). No sirve para préstamos temporales |
 | `assign_street_laptop` / `return_street_laptop` | admin | Lo que hoy hacen `assignLaptop`/`returnLaptop`, pero en una sola transacción |
 
 
@@ -57,7 +58,7 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 | Entregar / recibir laptops **de sala** | ✅ | ✅ |
 | Reportar falla de laptops **de sala** y sus lectores | ✅ | ✅ |
 | Entregar / recibir / reportar falla de **firmas a calle** | ✅ | ❌ (solo consulta) |
-| Mantenimiento, laboratorio, estados de lectores, sustituir laptop de sala, altas y bajas, usuarios | ✅ | ❌ |
+| Mantenimiento, laboratorio, estados de lectores, reemplazo definitivo de la laptop de una sala, altas y bajas, usuarios | ✅ | ❌ |
 
 Esto se aplica con RLS en Supabase, no solo ocultando botones. Recepción no tiene escritura directa en ninguna tabla: solo puede llamar a tres funciones, y esas validan que la laptop sea de sala.
 
@@ -65,14 +66,14 @@ Esto se aplica con RLS en Supabase, no solo ocultando botones. Recepción no tie
 
 | # | Pantalla | Captura |
 |---|---|---|
-| 1 | Asignación por sala (admin): 8 salas + firmas a calle | ![](capturas/01-salas.png) |
+| 1 | Asignación por sala (admin): 8 salas + firmas a calle; Sala 8 sin laptop (en laboratorio) | ![](capturas/01-salas.png) |
 | 2 | Ficha de laptop: lector, último mantenimiento, historial | ![](capturas/02-ficha.png) |
 | 3 | Modal **Reportar falla** | ![](capturas/03-reportar-falla.png) |
 | 4 | Lectores biométricos con estado, Colegio y reemplazos | ![](capturas/04-biometricos.png) |
 | 5 | Modal Reportar lector al Colegio (fecha + folio) | ![](capturas/05-colegio.png) |
 | 6 | Bitácora de fallas | ![](capturas/06-fallas.png) |
 | 7 | Mantenimiento del viernes | ![](capturas/07-mantenimiento.png) |
-| 8 | Modal **Enviar a laboratorio** | ![](capturas/08-laboratorio.png) |
+| 8 | Modal **Enviar a laboratorio** (avisa que la sala queda sin laptop) | ![](capturas/08-laboratorio.png) |
 | 9 | Recepción: entregadas ahora y disponibles | ![](capturas/09-recepcion.png) |
 | 10 | Modal Entregar laptop de sala | ![](capturas/10-entregar.png) |
 | 11 | Salas, vista de recepción: entregar/recibir/falla en salas, calle solo consulta | ![](capturas/11-recepcionista.png) |
@@ -104,6 +105,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 
 - 8 salas fijas (3, 4, 5, 6, 7, 8, 9 y 11), cada una con exactamente una laptop, más 5 laptops de firmas a calle.
 - Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
+- Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
 
@@ -112,8 +114,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 3. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
 4. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
 5. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
-6. Si la laptop de una sala se va a laboratorio, ¿se le pone otra temporal (sustitución) o la sala se queda sin laptop?
-7. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+6. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
 
 ## Prototipo
 

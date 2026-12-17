@@ -39,8 +39,11 @@ CREATE TABLE rooms (
   FOREIGN KEY (laptop_id, laptop_pool) REFERENCES laptops(id, pool) ON UPDATE CASCADE
   -- la FK compuesta impide ligar una laptop de firmas a calle a una sala
 );
--- Sustituir la laptop de una sala (p. ej. mientras otra está en laboratorio) es un
--- UPDATE de rooms.laptop_id hecho solo por admin vía RPC, y queda en room_laptop_log.
+-- Laboratorio: la sala CONSERVA su laptop_id; la laptop pasa a condition = 'laboratorio'
+-- y la sala queda "sin laptop" hasta return_from_lab. NO hay laptops temporales:
+-- deliver_room_laptop rechaza la sala si su laptop no está 'disponible'.
+-- Cambiar rooms.laptop_id es solo para un REEMPLAZO DEFINITIVO (la anterior se da de baja),
+-- lo hace un admin vía RPC y queda en room_laptop_log.
 CREATE TABLE room_laptop_log (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   room_id     uuid NOT NULL REFERENCES rooms(id),
@@ -165,7 +168,8 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- Cada una valida el rol, cambia la laptop y escribe el registro en UNA transacción
 -- (hoy el front hace 2-3 llamadas separadas y puede quedar a medias).
 --   deliver_room_laptop(room_id, pasante_id, signature, lawyer_id?, expected_back?)    -> room_loans.id   [admin, recepción]
---       (la laptop se toma de rooms.laptop_id; recepción nunca elige laptop)
+--       (la laptop se toma de rooms.laptop_id; recepción nunca elige laptop;
+--        falla si esa laptop no está 'disponible', p. ej. en laboratorio => sala sin laptop)
 --   receive_room_laptop(loan_id, notes?)                                               [admin, recepción]
 --   report_incident(laptop_id?, device_id?, category, description, blocks_use)          -> incidents.id
 --       admin: cualquier equipo. recepción: solo si la laptop (o la laptop del lector) es pool = 'sala'.
@@ -175,7 +179,8 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 --   return_from_lab(lab_visit_id, result)                                              [solo admin]
 --   report_reader_to_colegio(device_id, colegio_date, colegio_folio, notes?)           [solo admin]
 --   replace_reader(old_device_id, new_device_id)                                       [solo admin]
---   swap_room_laptop(room_id, new_laptop_id)                                          [solo admin]
+--   replace_room_laptop(room_id, new_laptop_id)   reemplazo definitivo; la anterior pasa a 'baja'  [solo admin]
+--       (rechaza la llamada si la laptop actual tiene un envío a laboratorio abierto: no hay temporales)
 --   assign_street_laptop / return_street_laptop  (= assignLaptop/returnLaptop actuales, movidas a SQL)
 
 -- ---------- 9. RLS (resumen) ----------

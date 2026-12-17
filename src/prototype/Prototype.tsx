@@ -163,7 +163,7 @@ function SalasScreen({ admin }: { admin: boolean }) {
   return (
     <>
       <PageTitle title="Asignación por sala" subtitle={admin ? '8 salas, cada una con su laptop fija. Más las 5 laptops de firmas a calle.' : 'Entrega, recibe y reporta fallas de las laptops de sala. Firmas a calle: solo consulta.'}
-        action={admin ? <Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Sustituir laptop de una sala</Btn> : undefined} />
+        action={admin ? <Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Reemplazo definitivo de laptop</Btn> : undefined} />
       <div className="mb-5 grid grid-cols-5 gap-3">
         {(Object.keys(laptopState) as LaptopState[]).map(k => (
           <Card key={k} className="px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{laptopState[k].label}</p><p className="text-2xl font-bold text-gray-900">{counts(k)}</p></Card>
@@ -173,7 +173,16 @@ function SalasScreen({ admin }: { admin: boolean }) {
         {rooms.filter(r => r.kind === 'sala').map(room => (
           <Card key={room.id} className="p-3">
             <div className="mb-2 flex items-center gap-2 px-1"><div className="grid h-7 w-7 place-items-center rounded-lg bg-notaria-600 text-xs font-bold text-white">{room.name.replace('Sala ', '')}</div><p className="font-bold text-gray-900">{room.name}</p></div>
-            {laptops.filter(l => l.roomId === room.id).map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}
+            {laptops.filter(l => l.roomId === room.id).map(l => l.state === 'laboratorio' ? (
+              <div key={l.id} className="rounded-xl border-2 border-dashed border-violet-200 bg-violet-50/40 p-3 text-center">
+                <FlaskConical className="mx-auto mb-1 h-5 w-5 text-violet-500" />
+                <p className="text-sm font-bold text-violet-800">Sala sin laptop</p>
+                <p className="text-[11px] text-violet-700">{l.id} en laboratorio desde 15 dic</p>
+                <p className="text-[11px] text-violet-600">Regreso estimado: 08 ene · sin laptop temporal</p>
+                {!admin && <p className="mt-2 text-[11px] font-medium text-gray-400">No se puede entregar</p>}
+                {admin && <span className="mt-2 inline-block rounded-lg bg-violet-600 px-2 py-1 text-[11px] font-semibold text-white">Registrar regreso</span>}
+              </div>
+            ) : <LaptopTile key={l.id} l={l} admin={admin} />)}
           </Card>
         ))}
       </div>
@@ -191,7 +200,7 @@ function FichaScreen() {
   const r = readerOf(l)!;
   return (
     <>
-      <PageTitle title="LAP-S06 · Sala 6" subtitle="HP ProBook 440 · Serie 5CD3271XQ" action={<div className="flex gap-2"><Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Sustituir por otra laptop</Btn><Btn tone="violet" icon={<FlaskConical className="h-4 w-4" />}>Enviar a laboratorio</Btn><Btn tone="danger" icon={<AlertTriangle className="h-4 w-4" />}>Reportar falla</Btn></div>} />
+      <PageTitle title="LAP-S06 · Sala 6" subtitle="HP ProBook 440 · Serie 5CD3271XQ" action={<div className="flex gap-2"><Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Reemplazo definitivo</Btn><Btn tone="violet" icon={<FlaskConical className="h-4 w-4" />}>Enviar a laboratorio</Btn><Btn tone="danger" icon={<AlertTriangle className="h-4 w-4" />}>Reportar falla</Btn></div>} />
       <div className="grid grid-cols-3 gap-4">
         <Card className="p-5">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-500">Estado</p>
@@ -399,7 +408,8 @@ function LaboratorioModal() {
         <Field label="Fecha estimada de regreso"><input className={inputCls} defaultValue="08/01/2027" /></Field>
       </div>
       <Field label="Lector ligado"><select className={inputCls}><option>Desligar y guardar en bodega</option><option>Mantener ligado (viaja con la laptop)</option></select></Field>
-      <p className="flex items-center gap-2 rounded-xl bg-violet-50 p-3 text-xs text-violet-800"><ShieldCheck className="h-4 w-4" />Solo un administrador de sistemas puede confirmar el envío. La laptop sale de la sala hasta que se registre su regreso.</p>
+      <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800"><b>La Sala 6 se quedará sin laptop</b> hasta que se registre el regreso. No se asigna una laptop temporal y recepción no podrá entregar en esa sala.</p>
+      <p className="flex items-center gap-2 rounded-xl bg-violet-50 p-3 text-xs text-violet-800"><ShieldCheck className="h-4 w-4" />Solo un administrador de sistemas puede confirmar el envío.</p>
     </Modal>
   );
 }
@@ -437,7 +447,10 @@ function RecepcionScreen() {
           {avail.map(l => <LaptopTile key={l.id} l={l} compact admin={false} />)}
           <p className="text-xs font-bold uppercase tracking-wide text-gray-500 pt-2">No disponibles</p>
           <div className="flex justify-end"><span className="rounded-lg bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">Reportar falla de una sala</span></div>
-          {laptops.filter(l => ['con_falla', 'laboratorio'].includes(l.state)).map(l => <LaptopTile key={l.id} l={l} compact admin={false} />)}
+          {laptops.filter(l => l.state === 'con_falla').map(l => <LaptopTile key={l.id} l={l} compact admin={false} />)}
+          {laptops.filter(l => l.state === 'laboratorio' && l.roomId !== 'calle').map(l => (
+            <div key={l.id} className="rounded-xl border-2 border-dashed border-violet-200 bg-violet-50/40 px-3 py-2.5 text-sm"><p className="font-bold text-violet-800">{rooms.find(r => r.id === l.roomId)?.name}: sin laptop</p><p className="text-[11px] text-violet-700">{l.id} en laboratorio · regreso estimado 08 ene</p></div>
+          ))}
         </div>
       </div>
     </>
@@ -495,7 +508,7 @@ function UsuariosScreen() {
     ['Ver asignación por sala y firmas a calle', true, true], ['Ver pasantes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
     ['Reportar falla de laptops de sala y sus lectores', true, true], ['Entregar / recibir / reportar falla de firmas a calle', true, false],
     ['Registrar mantenimiento del viernes', true, false], ['Enviar a laboratorio', true, false],
-    ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, pasantes, abogados; sustituir la laptop de una sala', true, false], ['Gestionar usuarios', true, false],
+    ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, pasantes, abogados; reemplazo definitivo de la laptop de una sala', true, false], ['Gestionar usuarios', true, false],
   ] as const;
   return (
     <>
