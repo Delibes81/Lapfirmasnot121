@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Eye, Settings, LogOut } from 'lucide-react';
 import PublicView from './components/PublicView';
 import AdminView from './components/AdminView';

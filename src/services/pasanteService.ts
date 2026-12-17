@@ -48,7 +48,7 @@ export const pasanteService = {
 
   // Actualizar pasante
   async updatePasante(id: string, updates: Partial<Pasante>): Promise<Pasante> {
-    const dbUpdates: Record<string, unknown> = {};
+    const dbUpdates: { name?: string } = {};
     
     if (updates.name !== undefined) dbUpdates.name = updates.name;
 

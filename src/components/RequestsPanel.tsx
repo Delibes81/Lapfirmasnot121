@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, X, Clock, Laptop as LaptopIcon, User, FileText, AlertCircle } from 'lucide-react';
 import { Laptop, LaptopRequest, Lawyer, BiometricDevice, Pasante } from '../types';
 import { requestService } from '../services/requestService';

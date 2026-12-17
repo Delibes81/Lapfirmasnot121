@@ -4,13 +4,7 @@ import { Database } from './database.types';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-console.log('Supabase URL:', supabaseUrl ? 'Set' : 'Missing');
-console.log('Supabase Anon Key:', supabaseAnonKey ? 'Set' : 'Missing');
-
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Missing Supabase environment variables:');
-  console.error('VITE_SUPABASE_URL:', supabaseUrl || 'MISSING');
-  console.error('VITE_SUPABASE_ANON_KEY:', supabaseAnonKey || 'MISSING');
   throw new Error(
     'Missing Supabase environment variables. Please check your .env file and ensure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set correctly.'
   );
@@ -28,6 +22,10 @@ export type AssignmentInsert = Database['public']['Tables']['assignments']['Inse
 export type AssignmentUpdate = Database['public']['Tables']['assignments']['Update'];
 
 export type BiometricDeviceRow = Database['public']['Tables']['biometric_devices']['Row'];
+export type BiometricDeviceUpdate = Database['public']['Tables']['biometric_devices']['Update'];
 export type LawyerRow = Database['public']['Tables']['lawyers']['Row'];
 export type PasanteRow = Database['public']['Tables']['pasantes']['Row'];
 export type LaptopRequestRow = Database['public']['Tables']['laptop_requests']['Row'];
+export type RoomRow = Database['public']['Tables']['rooms']['Row'];
+export type IncidentRow = Database['public']['Tables']['incidents']['Row'];
+export type MaintenanceCheckRow = Database['public']['Tables']['maintenance_checks']['Row'];

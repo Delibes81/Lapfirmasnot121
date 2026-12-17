@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Edit3, Trash2, User, UserCheck } from 'lucide-react';
 import { Lawyer } from '../types';
 import { lawyerService } from '../services/lawyerService';

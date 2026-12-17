@@ -1,35 +1,50 @@
 import { useState, useEffect } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { roleService } from '../services/roleService';
+import { AppRole } from '../types';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<AppRole | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
-    const getInitialSession = async () => {
+    let cancelled = false;
+
+    const applyUser = async (nextUser: User | null) => {
+      setUser(nextUser);
+      if (!nextUser) {
+        setRole(null);
+        setDisplayName(null);
+        return;
+      }
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        setUser(session?.user ?? null);
+        const r = await roleService.getMyRole(nextUser.id);
+        if (!cancelled) {
+          setRole(r?.role ?? null);
+          setDisplayName(r?.displayName ?? nextUser.email ?? null);
+        }
       } catch (error) {
-        console.error('Error getting initial session:', error);
-      } finally {
-        setLoading(false);
+        console.error('Error obteniendo el rol del usuario:', error);
+        if (!cancelled) setRole(null);
       }
     };
 
-    getInitialSession();
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => applyUser(session?.user ?? null))
+      .catch((error) => console.error('Error getting initial session:', error))
+      .finally(() => !cancelled && setLoading(false));
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setUser(session?.user ?? null);
-        setLoading(false);
-      }
-    );
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applyUser(session?.user ?? null).finally(() => !cancelled && setLoading(false));
+    });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {
@@ -42,8 +57,12 @@ export function useAuth() {
 
   return {
     user,
+    role,
+    displayName,
     loading,
     signOut,
-    isAuthenticated: !!user
+    isAuthenticated: !!user,
+    isAdmin: role === 'admin',
+    isReception: role === 'recepcion'
   };
 }

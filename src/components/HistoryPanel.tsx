@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, Download, Calendar, User, Clock, Laptop, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Laptop as LaptopType, Assignment } from '../types';
 

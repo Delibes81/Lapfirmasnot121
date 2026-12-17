@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Edit3, Trash2, Fingerprint, Hash } from 'lucide-react';
 import { BiometricDevice } from '../types';
 import { biometricService } from '../services/biometricService';

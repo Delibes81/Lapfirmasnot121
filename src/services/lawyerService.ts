@@ -48,7 +48,7 @@ export const lawyerService = {
 
   // Actualizar abogado
   async updateLawyer(id: string, updates: Partial<Lawyer>): Promise<Lawyer> {
-    const dbUpdates: Record<string, unknown> = {};
+    const dbUpdates: { name?: string } = {};
     
     if (updates.name !== undefined) dbUpdates.name = updates.name;
 

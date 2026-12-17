@@ -14,10 +14,19 @@ const mapLaptopFromDB = (dbLaptop: LaptopRow): Laptop => ({
   assignedIntern: dbLaptop.assigned_intern,
   biometricSerial: dbLaptop.biometric_serial,
   defaultBiometric: dbLaptop.default_biometric,
-  includesModem: dbLaptop.includes_modem,
-  includesModemCable: dbLaptop.includes_modem_cable,
+  includesModem: dbLaptop.includes_modem ?? false,
+  includesModemCable: dbLaptop.includes_modem_cable ?? false,
   assignedAt: dbLaptop.assigned_at,
   isPublic: dbLaptop.is_public ?? true,
+  locationType: dbLaptop.location_type ?? 'calle',
+  roomId: dbLaptop.room_id ?? null,
+  inventoryNumber: dbLaptop.inventory_number,
+  processor: dbLaptop.processor,
+  ram: dbLaptop.ram,
+  storage: dbLaptop.storage,
+  purchaseDate: dbLaptop.purchase_date,
+  warrantyUntil: dbLaptop.warranty_until,
+  notes: dbLaptop.notes,
   createdAt: dbLaptop.created_at,
   updatedAt: dbLaptop.updated_at
 });
@@ -47,6 +56,15 @@ export const laptopService = {
     serialNumber: string;
     isPublic?: boolean;
     defaultBiometric?: string | null;
+    locationType?: 'sala' | 'calle';
+    roomId?: string | null;
+    inventoryNumber?: string | null;
+    processor?: string | null;
+    ram?: string | null;
+    storage?: string | null;
+    purchaseDate?: string | null;
+    warrantyUntil?: string | null;
+    notes?: string | null;
   }): Promise<Laptop> {
     // Generate a unique ID for the laptop
     const laptopId = crypto.randomUUID().substring(0, 8).toUpperCase();
@@ -61,7 +79,16 @@ export const laptopService = {
         serial_number: laptop.serialNumber,
         status: 'disponible',
         is_public: laptop.isPublic ?? true,
-        default_biometric: laptop.defaultBiometric || null
+        default_biometric: laptop.defaultBiometric || null,
+        location_type: laptop.locationType ?? 'calle',
+        room_id: laptop.locationType === 'sala' ? laptop.roomId || null : null,
+        inventory_number: laptop.inventoryNumber || null,
+        processor: laptop.processor || null,
+        ram: laptop.ram || null,
+        storage: laptop.storage || null,
+        purchase_date: laptop.purchaseDate || null,
+        warranty_until: laptop.warrantyUntil || null,
+        notes: laptop.notes || null
       })
       .select()
       .single();
@@ -92,6 +119,18 @@ export const laptopService = {
     if (updates.assignedAt !== undefined) dbUpdates.assigned_at = updates.assignedAt;
     if (updates.isPublic !== undefined) dbUpdates.is_public = updates.isPublic;
     if (updates.defaultBiometric !== undefined) dbUpdates.default_biometric = updates.defaultBiometric;
+    if (updates.locationType !== undefined) {
+      dbUpdates.location_type = updates.locationType;
+      if (updates.locationType === 'calle') dbUpdates.room_id = null;
+    }
+    if (updates.roomId !== undefined && updates.locationType !== 'calle') dbUpdates.room_id = updates.roomId;
+    if (updates.inventoryNumber !== undefined) dbUpdates.inventory_number = updates.inventoryNumber || null;
+    if (updates.processor !== undefined) dbUpdates.processor = updates.processor || null;
+    if (updates.ram !== undefined) dbUpdates.ram = updates.ram || null;
+    if (updates.storage !== undefined) dbUpdates.storage = updates.storage || null;
+    if (updates.purchaseDate !== undefined) dbUpdates.purchase_date = updates.purchaseDate || null;
+    if (updates.warrantyUntil !== undefined) dbUpdates.warranty_until = updates.warrantyUntil || null;
+    if (updates.notes !== undefined) dbUpdates.notes = updates.notes || null;
 
     const { data, error } = await supabase
       .from('laptops')
@@ -136,7 +175,7 @@ export const laptopService = {
       const { data, error } = await supabase
         .from('laptops')
         .update({
-          status: 'en-uso',
+          status: 'en-uso' as const,
           assigned_user: userName,
           assigned_intern: assignedIntern || null,
           biometric_serial: biometricSerial || null,
@@ -186,7 +225,7 @@ export const laptopService = {
       const { data, error } = await supabase
         .from('laptops')
         .update({
-          status: 'disponible',
+          status: 'disponible' as const,
           assigned_user: null,
           assigned_intern: null,
           biometric_serial: null,

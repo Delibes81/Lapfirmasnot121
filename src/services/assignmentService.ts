@@ -8,8 +8,12 @@ const mapAssignmentFromDB = (dbAssignment: AssignmentRow): Assignment => ({
   userName: dbAssignment.user_name,
   assignedIntern: dbAssignment.assigned_intern,
   biometricSerial: dbAssignment.biometric_serial,
-  includesModem: dbAssignment.includes_modem,
-  includesModemCable: dbAssignment.includes_modem_cable,
+  includesModem: dbAssignment.includes_modem ?? false,
+  includesModemCable: dbAssignment.includes_modem_cable ?? false,
+  signingType: dbAssignment.signing_type,
+  roomId: dbAssignment.room_id,
+  handedOutBy: dbAssignment.handed_out_by,
+  receivedBy: dbAssignment.received_by,
   assignedAt: dbAssignment.assigned_at,
   returnedAt: dbAssignment.returned_at,
   createdAt: dbAssignment.created_at,
@@ -50,7 +54,8 @@ export const assignmentService = {
         assigned_intern: assignment.assignedIntern || null,
         biometric_serial: assignment.biometricSerial || null,
         includes_modem: assignment.includesModem || false,
-        includes_modem_cable: assignment.includesModemCable || false
+        includes_modem_cable: assignment.includesModemCable || false,
+        signing_type: 'firma_calle'
       })
       .select()
       .single();
