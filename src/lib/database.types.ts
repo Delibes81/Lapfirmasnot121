@@ -100,6 +100,7 @@ export interface Database {
           includes_modem: boolean | null
           includes_modem_cable: boolean | null
           signing_type: 'fe_de_hechos' | 'biometricos' | 'firma_calle' | 'otro' | null
+          borrower_role: 'pasante' | 'asistente' | 'abogado' | null
           room_id: string | null
           handed_out_by: string | null
           received_by: string | null
@@ -117,6 +118,7 @@ export interface Database {
           includes_modem?: boolean | null
           includes_modem_cable?: boolean | null
           signing_type?: 'fe_de_hechos' | 'biometricos' | 'firma_calle' | 'otro' | null
+          borrower_role?: 'pasante' | 'asistente' | 'abogado' | null
           room_id?: string | null
           handed_out_by?: string | null
           received_by?: string | null
@@ -134,6 +136,7 @@ export interface Database {
           includes_modem?: boolean | null
           includes_modem_cable?: boolean | null
           signing_type?: 'fe_de_hechos' | 'biometricos' | 'firma_calle' | 'otro' | null
+          borrower_role?: 'pasante' | 'asistente' | 'abogado' | null
           room_id?: string | null
           handed_out_by?: string | null
           received_by?: string | null
@@ -423,7 +426,7 @@ export interface Database {
     }
     Functions: {
       reception_hand_out: {
-        Args: { p_laptop_id: string; p_pasante: string; p_lawyer: string; p_signing_type: string }
+        Args: { p_laptop_id: string; p_borrower: string; p_borrower_role: string; p_lawyer: string; p_signing_type: string }
         Returns: string
       }
       reception_return: {

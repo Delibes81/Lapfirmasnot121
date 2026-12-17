@@ -79,6 +79,7 @@ export interface Assignment {
   includesModem?: boolean;
   includesModemCable?: boolean;
   signingType?: SigningType | null;
+  borrowerRole?: BorrowerRole | null;
   roomId?: string | null;
   handedOutBy?: string | null;
   receivedBy?: string | null;
@@ -87,6 +88,9 @@ export interface Assignment {
 }
 
 export type SigningType = 'fe_de_hechos' | 'biometricos' | 'firma_calle' | 'otro';
+
+// Quién se lleva una laptop de sala: a quien le toque la sala.
+export type BorrowerRole = 'pasante' | 'asistente' | 'abogado';
 
 export type ViewMode = 'public' | 'admin' | 'reception';
 

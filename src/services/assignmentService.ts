@@ -11,6 +11,7 @@ const mapAssignmentFromDB = (dbAssignment: AssignmentRow): Assignment => ({
   includesModem: dbAssignment.includes_modem ?? false,
   includesModemCable: dbAssignment.includes_modem_cable ?? false,
   signingType: dbAssignment.signing_type,
+  borrowerRole: dbAssignment.borrower_role ?? null,
   roomId: dbAssignment.room_id,
   handedOutBy: dbAssignment.handed_out_by,
   receivedBy: dbAssignment.received_by,

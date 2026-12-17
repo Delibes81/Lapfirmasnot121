@@ -4,13 +4,13 @@
 // de pasantes y abogados.
 import { useEffect, useMemo, useState } from 'react';
 import { DoorOpen, Fingerprint, HandHelping, Undo2, AlertTriangle, Users, User, ClipboardList, Wrench, Clock } from 'lucide-react';
-import { Assignment, Laptop, Lawyer, Pasante, Room, SigningType } from '../types';
+import { Assignment, BorrowerRole, Laptop, Lawyer, Pasante, Room, SigningType } from '../types';
 import { roomService } from '../services/roomService';
 import { assignmentService } from '../services/assignmentService';
 import { pasanteService } from '../services/pasanteService';
 import { lawyerService } from '../services/lawyerService';
 import { receptionService } from '../services/receptionService';
-import { formatDateTime, signingTypeLabel } from '../lib/labels';
+import { borrowerRoleLabel, formatDateTime, signingTypeLabel } from '../lib/labels';
 import ReportIssueModal from './ReportIssueModal';
 import { Badge, EmptyState, Field, Loading, Modal, Panel, Stat, inputClass, primaryBtn, secondaryBtn } from './ui/kit';
 import { errorText } from '../lib/errors';
@@ -136,8 +136,13 @@ export default function ReceptionView({ laptops, displayName, onDataChange }: Pr
                         ) : null}
                         {l.status === 'en-uso' && (
                           <div className="mt-2 text-sm text-gray-700 space-y-0.5">
-                            <p><span className="text-gray-500">Pasante:</span> {l.assignedIntern ?? '—'}</p>
-                            <p><span className="text-gray-500">Abogado:</span> {l.currentUser ?? '—'}</p>
+                            <p>
+                              <span className="text-gray-500">La tiene:</span> {l.assignedIntern ?? '—'}
+                              {loan?.borrowerRole && <span className="text-gray-500"> ({borrowerRoleLabel[loan.borrowerRole].toLowerCase()})</span>}
+                            </p>
+                            {loan?.borrowerRole !== 'abogado' && (
+                              <p><span className="text-gray-500">Abogado responsable:</span> {l.currentUser ?? '—'}</p>
+                            )}
                             {loan?.signingType && <p><span className="text-gray-500">Para:</span> {signingTypeLabel[loan.signingType]}</p>}
                             <p className="text-xs text-gray-500 flex items-center gap-1"><Clock className="h-3 w-3" /> Desde {formatDateTime(l.assignedAt)}</p>
                           </div>
@@ -180,7 +185,7 @@ export default function ReceptionView({ laptops, displayName, onDataChange }: Pr
                 <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b">
                   <th className="p-3">Sala</th>
                   <th className="p-3">Laptop</th>
-                  <th className="p-3">Pasante</th>
+                  <th className="p-3">Quién la tiene</th>
                   <th className="p-3">Abogado</th>
                   <th className="p-3">Para</th>
                   <th className="p-3">Entregó</th>
@@ -194,7 +199,10 @@ export default function ReceptionView({ laptops, displayName, onDataChange }: Pr
                     <tr key={a.id} className="border-b last:border-0">
                       <td className="p-3">{roomNames[a.roomId ?? l?.roomId ?? ''] ?? '—'}</td>
                       <td className="p-3 font-semibold">{l?.name || a.laptopId}</td>
-                      <td className="p-3">{a.assignedIntern ?? '—'}</td>
+                      <td className="p-3">
+                        {a.assignedIntern ?? '—'}
+                        {a.borrowerRole && <span className="block text-xs text-gray-500">{borrowerRoleLabel[a.borrowerRole]}</span>}
+                      </td>
                       <td className="p-3">{a.userName}</td>
                       <td className="p-3">{a.signingType ? signingTypeLabel[a.signingType] : '—'}</td>
                       <td className="p-3 text-gray-600">{formatDateTime(a.assignedAt)}<br /><span className="text-xs">{a.handedOutBy ?? ''}</span></td>
@@ -270,15 +278,23 @@ function HandOutModal({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [pasante, setPasante] = useState('');
+  const [role, setRole] = useState<BorrowerRole>('pasante');
+  const [borrower, setBorrower] = useState('');
   const [lawyer, setLawyer] = useState('');
   const [type, setType] = useState<Exclude<SigningType, 'firma_calle'>>('biometricos');
   const [saving, setSaving] = useState(false);
 
+  const pickRole = (r: BorrowerRole) => {
+    setRole(r);
+    setBorrower('');
+  };
+
+  const ready = borrower.trim() !== '' && (role === 'abogado' || lawyer !== '');
+
   const submit = async () => {
     setSaving(true);
     try {
-      await receptionService.handOut(laptop.id, pasante, lawyer, type);
+      await receptionService.handOut(laptop.id, borrower.trim(), role, lawyer, type);
       onDone();
     } catch (e) {
       alert(errorText(e));
@@ -290,22 +306,55 @@ function HandOutModal({
   return (
     <Modal title={`Entregar ${laptop.name || laptop.id} · ${roomName}`} icon={<HandHelping className="h-5 w-5" />} onClose={onClose}>
       <div className="space-y-4">
-        <Field label="Pasante que se la lleva">
-          <select className={inputClass} value={pasante} onChange={e => setPasante(e.target.value)}>
-            <option value="">Elige al pasante</option>
-            {pasantes.map(p => (
-              <option key={p.id} value={p.name}>{p.name}</option>
+        <Field label="¿A quién le toca la sala?">
+          <div className="grid grid-cols-3 gap-2">
+            {(['pasante', 'asistente', 'abogado'] as const).map(r => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => pickRole(r)}
+                className={`px-3 py-2 rounded-xl text-sm font-medium border ${role === r ? 'bg-notaria-600 text-white border-notaria-600' : 'bg-white border-gray-300 text-gray-700'}`}
+              >
+                {borrowerRoleLabel[r]}
+              </button>
             ))}
-          </select>
+          </div>
         </Field>
-        <Field label="Abogado responsable">
-          <select className={inputClass} value={lawyer} onChange={e => setLawyer(e.target.value)}>
-            <option value="">Elige al abogado</option>
-            {lawyers.map(l => (
-              <option key={l.id} value={l.name}>{l.name}</option>
-            ))}
-          </select>
-        </Field>
+        {role === 'pasante' && (
+          <Field label="Pasante que se la lleva">
+            <select className={inputClass} value={borrower} onChange={e => setBorrower(e.target.value)}>
+              <option value="">Elige al pasante</option>
+              {pasantes.map(p => (
+                <option key={p.id} value={p.name}>{p.name}</option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {role === 'asistente' && (
+          <Field label="Nombre del asistente">
+            <input className={inputClass} value={borrower} onChange={e => setBorrower(e.target.value)} placeholder="Nombre y apellido" />
+          </Field>
+        )}
+        {role === 'abogado' && (
+          <Field label="Abogado que se la lleva">
+            <select className={inputClass} value={borrower} onChange={e => setBorrower(e.target.value)}>
+              <option value="">Elige al abogado</option>
+              {lawyers.map(l => (
+                <option key={l.id} value={l.name}>{l.name}</option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {role !== 'abogado' && (
+          <Field label="Abogado responsable">
+            <select className={inputClass} value={lawyer} onChange={e => setLawyer(e.target.value)}>
+              <option value="">Elige al abogado</option>
+              {lawyers.map(l => (
+                <option key={l.id} value={l.name}>{l.name}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="¿Para qué la usa?">
           <div className="grid grid-cols-2 gap-2">
             {(['biometricos', 'fe_de_hechos'] as const).map(t => (
@@ -323,7 +372,7 @@ function HandOutModal({
         <p className="text-xs text-gray-500">Se guarda la hora de entrega y tu nombre. El lector ligado a la laptop se registra solo.</p>
         <div className="flex justify-end gap-2">
           <button className={secondaryBtn} onClick={onClose}>Cancelar</button>
-          <button className={primaryBtn} disabled={!pasante || !lawyer || saving} onClick={submit}>Entregar</button>
+          <button className={primaryBtn} disabled={!ready || saving} onClick={submit}>Entregar</button>
         </div>
       </div>
     </Modal>

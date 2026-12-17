@@ -151,6 +151,16 @@ ALTER TABLE assignments ADD COLUMN IF NOT EXISTS signing_type text;
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS room_id uuid REFERENCES rooms(id) ON DELETE SET NULL;
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS handed_out_by text;
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS received_by text;
+-- La laptop de sala se presta a quien le toque la sala: pasante, asistente o abogado.
+-- assigned_intern guarda el nombre de quien la tiene; user_name, el abogado responsable.
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS borrower_role text;
+
+DO $$
+BEGIN
+  ALTER TABLE assignments ADD CONSTRAINT assignments_borrower_role_check
+    CHECK (borrower_role IS NULL OR borrower_role IN ('pasante', 'asistente', 'abogado'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 DO $$
 BEGIN
@@ -286,11 +296,15 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- 9. Recepción: entregar y recibir laptops de sala
 -- ---------------------------------------------------------------------------
+-- Versión anterior de 4 parámetros, si existiera.
+DROP FUNCTION IF EXISTS reception_hand_out(text, text, text, text);
+
 CREATE OR REPLACE FUNCTION reception_hand_out(
-  p_laptop_id    text,
-  p_pasante      text,
-  p_lawyer       text,
-  p_signing_type text
+  p_laptop_id     text,
+  p_borrower      text,
+  p_borrower_role text,
+  p_lawyer        text,
+  p_signing_type  text
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -306,8 +320,17 @@ BEGIN
   IF NOT is_staff() THEN
     RAISE EXCEPTION 'No tienes permiso para entregar equipos';
   END IF;
-  IF coalesce(trim(p_pasante), '') = '' THEN
+  IF coalesce(trim(p_borrower), '') = '' THEN
     RAISE EXCEPTION 'Indica quién se lleva la laptop';
+  END IF;
+  IF p_borrower_role NOT IN ('pasante', 'asistente', 'abogado') THEN
+    RAISE EXCEPTION 'Indica si es pasante, asistente o abogado';
+  END IF;
+  -- Si se la lleva un abogado, él mismo es el responsable.
+  IF p_borrower_role = 'abogado' THEN
+    p_lawyer := p_borrower;
+  ELSIF coalesce(trim(p_lawyer), '') = '' THEN
+    RAISE EXCEPTION 'Indica el abogado responsable';
   END IF;
   IF p_signing_type NOT IN ('fe_de_hechos', 'biometricos', 'otro') THEN
     RAISE EXCEPTION 'Tipo de firma no válido';
@@ -334,16 +357,16 @@ BEGIN
 
   UPDATE laptops
      SET status = 'en-uso',
-         assigned_user = coalesce(nullif(trim(p_lawyer), ''), 'Asignado a Pasante'),
-         assigned_intern = trim(p_pasante),
+         assigned_user = trim(p_lawyer),
+         assigned_intern = trim(p_borrower),
          biometric_serial = v_reader,
          assigned_at = now()
    WHERE id = p_laptop_id;
 
-  INSERT INTO assignments (laptop_id, user_name, assigned_intern, biometric_serial,
+  INSERT INTO assignments (laptop_id, user_name, assigned_intern, borrower_role, biometric_serial,
                            signing_type, room_id, handed_out_by)
-  VALUES (p_laptop_id, coalesce(nullif(trim(p_lawyer), ''), 'Asignado a Pasante'),
-          trim(p_pasante), v_reader, p_signing_type, v_laptop.room_id, v_by)
+  VALUES (p_laptop_id, trim(p_lawyer), trim(p_borrower), p_borrower_role, v_reader,
+          p_signing_type, v_laptop.room_id, v_by)
   RETURNING id INTO v_id;
 
   RETURN v_id;
@@ -395,9 +418,9 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION reception_hand_out(text, text, text, text) FROM public, anon;
+REVOKE ALL ON FUNCTION reception_hand_out(text, text, text, text, text) FROM public, anon;
 REVOKE ALL ON FUNCTION reception_return(text) FROM public, anon;
-GRANT EXECUTE ON FUNCTION reception_hand_out(text, text, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION reception_hand_out(text, text, text, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION reception_return(text) TO authenticated;
 
 -- ---------------------------------------------------------------------------

@@ -1,11 +1,17 @@
 // Textos en español para los valores guardados en la base de datos.
-import { BiometricStatus, IncidentCategory, IncidentStatus, Severity, SigningType } from '../types';
+import { BiometricStatus, BorrowerRole, IncidentCategory, IncidentStatus, Severity, SigningType } from '../types';
 
 export const signingTypeLabel: Record<SigningType, string> = {
   fe_de_hechos: 'Fe de hechos',
   biometricos: 'Biométricos / INE',
   firma_calle: 'Firma a calle',
   otro: 'Otro'
+};
+
+export const borrowerRoleLabel: Record<BorrowerRole, string> = {
+  pasante: 'Pasante',
+  asistente: 'Asistente',
+  abogado: 'Abogado'
 };
 
 export const incidentStatusLabel: Record<IncidentStatus, string> = {
