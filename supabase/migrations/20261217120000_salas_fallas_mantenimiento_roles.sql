@@ -486,7 +486,7 @@ CREATE POLICY user_roles_admin_write  ON user_roles FOR ALL TO authenticated USI
 
 -- ---------------------------------------------------------------------------
 -- 12. Salas de la notaría (8 laptops de sala, una por sala según lo indicado)
---     Las 4 laptops de firmas a calle no llevan sala (location_type = 'calle').
+--     Las 5 laptops de firmas a calle no llevan sala (location_type = 'calle').
 -- ---------------------------------------------------------------------------
 INSERT INTO rooms (name) VALUES
   ('Sala 3'), ('Sala 4'), ('Sala 5'), ('Sala 6'),
