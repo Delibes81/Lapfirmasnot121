@@ -18,7 +18,8 @@ SQL completo en [`modelo-propuesto.sql`](./modelo-propuesto.sql) (está en `docs
 | `incidents` | nueva | Bitácora de fallas de laptop **o** lector, con categoría, si impide el uso y seguimiento hasta "resuelta" |
 | `maintenance_checks` | nueva | Revisión de los viernes: batería (buena/regular/mala + %), USB (ok/falla), notas. Una por laptop por viernes |
 | `lab_visits` | nueva | "Enviar a laboratorio": motivo, proveedor, regreso estimado, resultado. Solo puede haber un envío abierto por laptop |
-| `room_loans` | nueva | Recepción: sala (la laptop sale de la sala) + pasante + tipo de firma (fe de hechos / biométricos con INE) + horas de entrega y recepción |
+| `asistentes` | nueva | Catálogo de asistentes (igual que `pasantes`), porque también pueden recibir laptop de sala |
+| `room_loans` | nueva | Recepción: sala (la laptop sale de la sala) + **quién la recibe: pasante, asistente o abogado** + tipo de firma (fe de hechos / biométricos con INE) + horas de entrega y recepción |
 
 Inventario: **13 laptops** = 8 de sala (una por sala, fija) + 5 de firmas a calle.
 
@@ -30,6 +31,7 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 - Si la laptop de una sala está en laboratorio, la sala queda sin laptop: no se puede entregar en esa sala y no existe laptop temporal.
 - Una laptop no se puede entregar dos veces (índice único sobre el préstamo abierto).
 - Una firma "biométricos con INE" exige un lector registrado.
+- Cada préstamo tiene exactamente una persona (pasante, asistente o abogado), ligada por FK y no por texto.
 - Un lector "reportado al Colegio" debe tener fecha y folio.
 - Cada laptop tiene como máximo un lector activo.
 
@@ -37,7 +39,7 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `deliver_room_laptop` | admin, recepción | Se elige la **sala**; la laptop es la fija de esa sala. Crea el préstamo y la pone en `entregada` |
+| `deliver_room_laptop` | admin, recepción | Se elige la **sala** y a quién se entrega (pasante, asistente o abogado); la laptop es la fija de esa sala. Crea el préstamo y la pone en `entregada` |
 | `receive_room_laptop` | admin, recepción | Cierra el préstamo (hora de recepción) y la laptop vuelve a `disponible` |
 | `report_incident` | admin (todo); recepción (solo laptops de sala y sus lectores) | Botón **Reportar falla**; si "no se puede usar", la laptop pasa a `con_falla` y el lector a `con_falla` |
 | `resolve_incident` | admin | Cierra la falla con su resolución |
@@ -54,7 +56,7 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 | Permiso | Admin sistemas (2) | Recepción (2) |
 |---|:-:|:-:|
 | Ver asignación por sala y firmas a calle | ✅ | ✅ |
-| Ver pasantes y abogados | ✅ | ✅ |
+| Ver pasantes, asistentes y abogados | ✅ | ✅ |
 | Entregar / recibir laptops **de sala** | ✅ | ✅ |
 | Reportar falla de laptops **de sala** y sus lectores | ✅ | ✅ |
 | Entregar / recibir / reportar falla de **firmas a calle** | ✅ | ❌ (solo consulta) |
@@ -75,10 +77,10 @@ Esto se aplica con RLS en Supabase, no solo ocultando botones. Recepción no tie
 | 7 | Mantenimiento del viernes | ![](capturas/07-mantenimiento.png) |
 | 8 | Modal **Enviar a laboratorio** (avisa que la sala queda sin laptop) | ![](capturas/08-laboratorio.png) |
 | 9 | Recepción: entregadas ahora y disponibles | ![](capturas/09-recepcion.png) |
-| 10 | Modal Entregar laptop de sala | ![](capturas/10-entregar.png) |
+| 10 | Modal Entregar laptop de sala (pasante, asistente o abogado) | ![](capturas/10-entregar.png) |
 | 11 | Salas, vista de recepción: entregar/recibir/falla en salas, calle solo consulta | ![](capturas/11-recepcionista.png) |
 | 12 | Modal Reportar falla desde recepción (solo salas) | ![](capturas/12-falla-recepcion.png) |
-| 13 | Pasantes y abogados (recepción) | ![](capturas/13-directorio.png) |
+| 13 | Pasantes, asistentes y abogados (recepción) | ![](capturas/13-directorio.png) |
 | 14 | Usuarios y permisos | ![](capturas/14-usuarios.png) |
 
 ## 5. Revisión del código actual
@@ -105,16 +107,16 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 
 - 8 salas fijas (3, 4, 5, 6, 7, 8, 9 y 11), cada una con exactamente una laptop, más 5 laptops de firmas a calle.
 - Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
+- La laptop de sala se presta a **quien le toque la sala: pasante, asistente o abogado**. Se agrega el catálogo de asistentes; el campo opcional "abogado responsable" se quitó porque el abogado ya puede ser quien la recibe.
 - Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
 
-1. ¿Las laptops de sala solo se prestan a **pasantes**, o también a abogados?
-2. "Horas": ¿basta hora de entrega y de recepción (y la duración se calcula), o también hace falta una hora programada o un regreso estimado?
-3. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
-4. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
-5. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
-6. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+1. "Horas": ¿basta hora de entrega y de recepción (y la duración se calcula), o también hace falta una hora programada o un regreso estimado?
+2. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
+3. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
+4. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
+5. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
 
 ## Prototipo
 

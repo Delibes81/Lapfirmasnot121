@@ -6,7 +6,7 @@ import {
   Laptop as LaptopIcon, CheckCircle2, Clock, Car, FlaskConical, ShieldCheck, Battery, Usb,
   X, ArrowRightLeft, FileText, Plus, Search, Lock, CalendarDays, Hash, RefreshCw, Ban,
 } from 'lucide-react';
-import { rooms, laptops, readers, incidents, pasantes, abogados, type LaptopState, type ReaderState, type MockLaptop } from './mockData';
+import { rooms, laptops, readers, incidents, pasantes, asistentes, abogados, type BorrowerKind, type LaptopState, type ReaderState, type MockLaptop } from './mockData';
 
 type Role = 'admin' | 'recepcion';
 
@@ -83,7 +83,7 @@ const adminNav = [
 const recepNav = [
   { id: 'recepcionista', label: 'Salas', icon: LayoutGrid },
   { id: 'recepcion', label: 'Recepción', icon: ConciergeBell },
-  { id: 'directorio', label: 'Pasantes y abogados', icon: BookUser },
+  { id: 'directorio', label: 'Personas', icon: BookUser },
 ];
 
 function Shell({ role, active, children }: { role: Role; active: string; children: ReactNode }) {
@@ -415,6 +415,10 @@ function LaboratorioModal() {
 }
 
 // ---------- 6. Recepción ----------
+const roleLabel: Record<BorrowerKind, string> = { pasante: 'Pasante', asistente: 'Asistente', abogado: 'Abogado' };
+const roleCls: Record<BorrowerKind, string> = {
+  pasante: 'bg-teal-50 text-teal-700 ring-teal-600/20', asistente: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-600/20', abogado: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+};
 function RecepcionScreen() {
   const out = laptops.filter(l => l.state === 'entregada');
   const avail = laptops.filter(l => l.state === 'disponible' && l.roomId !== 'calle');
@@ -430,7 +434,7 @@ function RecepcionScreen() {
                 <div className="grid h-11 w-11 place-items-center rounded-xl bg-amber-100 text-amber-700"><LaptopIcon className="h-5 w-5" /></div>
                 <div>
                   <p className="font-bold text-gray-900">{l.id} <span className="font-normal text-gray-500">· {rooms.find(r => r.id === l.roomId)?.name}</span></p>
-                  <p className="text-sm text-gray-700">{l.holder}</p>
+                  <p className="flex items-center gap-2 text-sm text-gray-700">{l.holder}{l.holderRole && <Pill cls={roleCls[l.holderRole]}>{roleLabel[l.holderRole]}</Pill>}</p>
                   <div className="mt-1 flex gap-1.5">{l.signature === 'fe_hechos' ? <Pill cls="bg-slate-100 text-slate-700 ring-slate-400/20"><FileText className="h-3 w-3" />Fe de hechos</Pill> : <Pill cls="bg-teal-50 text-teal-700 ring-teal-600/20"><Fingerprint className="h-3 w-3" />Biométricos con INE</Pill>}</div>
                 </div>
               </div>
@@ -464,7 +468,10 @@ function EntregarModal() {
         <Field label="Sala"><select className={inputCls}><option>Sala 7</option></select></Field>
         <Field label="Laptop de la sala (fija)"><div className={`${inputCls} bg-gray-50`}>LAP-S07 · lector P320E09642 ✓</div></Field>
       </div>
-      <Field label="Pasante"><select className={inputCls}><option>Paola Núñez</option>{pasantes.map(p => <option key={p}>{p}</option>)}</select></Field>
+      <Field label="¿A quién le toca la sala?">
+        <div className="flex rounded-xl bg-gray-100 p-1 text-sm font-medium"><span className="flex-1 rounded-lg bg-white py-1.5 text-center shadow-sm">Pasante</span><span className="flex-1 py-1.5 text-center text-gray-500">Asistente</span><span className="flex-1 py-1.5 text-center text-gray-500">Abogado</span></div>
+      </Field>
+      <Field label="Nombre"><select className={inputCls}><option>Paola Núñez</option>{pasantes.map(p => <option key={p}>{p}</option>)}</select></Field>
       <Field label="Tipo de firma">
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl border-2 border-notaria-600 bg-notaria-50 p-3"><Fingerprint className="mb-1 h-5 w-5 text-notaria-700" /><p className="text-sm font-bold text-gray-900">Biométricos con INE</p><p className="text-[11px] text-gray-500">Requiere lector activo</p></div>
@@ -475,7 +482,6 @@ function EntregarModal() {
         <Field label="Hora de entrega"><input className={inputCls} defaultValue="12:35" /></Field>
         <Field label="Regreso estimado (opcional)"><input className={inputCls} defaultValue="14:00" /></Field>
       </div>
-      <Field label="Abogado responsable (opcional)"><select className={inputCls}><option>Lic. Laura Jiménez</option></select></Field>
     </Modal>
   );
 }
@@ -484,15 +490,15 @@ function EntregarModal() {
 function DirectorioScreen() {
   return (
     <>
-      <PageTitle title="Pasantes y abogados" subtitle="Consulta de solo lectura para recepción" action={<Pill cls="bg-slate-100 text-slate-600 ring-slate-400/20"><Lock className="h-3 w-3" />Altas y bajas: Sistemas</Pill>} />
-      <div className="grid grid-cols-2 gap-4">
-        {[['Pasantes', pasantes], ['Abogados', abogados]].map(([t, list]) => (
+      <PageTitle title="Pasantes, asistentes y abogados" subtitle="Cualquiera de ellos puede recibir la laptop de la sala que le toque" action={<Pill cls="bg-slate-100 text-slate-600 ring-slate-400/20"><Lock className="h-3 w-3" />Altas y bajas: Sistemas</Pill>} />
+      <div className="grid grid-cols-3 gap-4">
+        {[['Pasantes', pasantes], ['Asistentes', asistentes], ['Abogados', abogados]].map(([t, list]) => (
           <Card key={t as string} className="p-5">
             <p className="mb-3 font-bold text-gray-900">{t as string} <span className="text-sm font-normal text-gray-400">({(list as string[]).length})</span></p>
             <ul className="divide-y divide-gray-100">
               {(list as string[]).map(n => {
-                const has = laptops.find(l => l.holder?.includes(n.replace('Lic. ', '').split(' ')[0]) && l.state === 'entregada');
-                return <li key={n} className="flex items-center justify-between py-2.5 text-sm"><span className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-notaria-50 text-[11px] font-bold text-notaria-700">{n.replace('Lic. ', '').split(' ').map(s => s[0]).join('')}</span>{n}</span>{has ? <Pill cls={laptopState.entregada.cls}>Tiene {has.id}</Pill> : <span className="text-xs text-gray-300">—</span>}</li>;
+                const has = laptops.find(l => l.holder === n && l.state === 'entregada');
+                return <li key={n} className="flex items-center justify-between py-2.5 text-sm"><span className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-notaria-50 text-[11px] font-bold text-notaria-700">{n.replace('Lic. ', '').split(' ').map(s => s[0]).join('').slice(0, 2)}</span>{n}</span>{has ? <Pill cls={laptopState.entregada.cls}>Tiene {has.id}</Pill> : <span className="text-xs text-gray-300">—</span>}</li>;
               })}
             </ul>
           </Card>
@@ -505,10 +511,10 @@ function DirectorioScreen() {
 // ---------- 8. Usuarios y permisos ----------
 function UsuariosScreen() {
   const perms = [
-    ['Ver asignación por sala y firmas a calle', true, true], ['Ver pasantes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
+    ['Ver asignación por sala y firmas a calle', true, true], ['Ver pasantes, asistentes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
     ['Reportar falla de laptops de sala y sus lectores', true, true], ['Entregar / recibir / reportar falla de firmas a calle', true, false],
     ['Registrar mantenimiento del viernes', true, false], ['Enviar a laboratorio', true, false],
-    ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, pasantes, abogados; reemplazo definitivo de la laptop de una sala', true, false], ['Gestionar usuarios', true, false],
+    ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, pasantes, asistentes, abogados; reemplazo definitivo de la laptop de una sala', true, false], ['Gestionar usuarios', true, false],
   ] as const;
   return (
     <>

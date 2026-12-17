@@ -3,10 +3,11 @@
 export type RoomKind = 'sala' | 'calle';
 export interface Room { id: string; name: string; kind: RoomKind }
 
+export type BorrowerKind = 'pasante' | 'asistente' | 'abogado';
 export type LaptopState = 'disponible' | 'entregada' | 'en_calle' | 'con_falla' | 'laboratorio';
 export interface MockLaptop {
   id: string; name: string; model: string; roomId: string; state: LaptopState;
-  readerId: string | null; holder?: string; signature?: 'fe_hechos' | 'biometrico_ine'; since?: string;
+  readerId: string | null; holder?: string; holderRole?: BorrowerKind; signature?: 'fe_hechos' | 'biometrico_ine'; since?: string;
 }
 
 export type ReaderState = 'activo' | 'con_falla' | 'reportado_colegio' | 'baja' | 'reemplazo';
@@ -24,13 +25,13 @@ export const rooms: Room[] = [
 
 const sala = (n: number) => `LAP-S${String(n).padStart(2, '0')}`;
 export const laptops: MockLaptop[] = [
-  { id: sala(3), name: 'Sala 3', model: 'Dell Latitude 3440', roomId: 's3', state: 'entregada', readerId: 'b3', holder: 'Daniela Ruiz', signature: 'biometrico_ine', since: '10:05' },
+  { id: sala(3), name: 'Sala 3', model: 'Dell Latitude 3440', roomId: 's3', state: 'entregada', readerId: 'b3', holder: 'Daniela Ruiz', holderRole: 'pasante', signature: 'biometrico_ine', since: '10:05' },
   { id: sala(4), name: 'Sala 4', model: 'Dell Latitude 3440', roomId: 's4', state: 'disponible', readerId: 'b4' },
-  { id: sala(5), name: 'Sala 5', model: 'HP ProBook 440', roomId: 's5', state: 'entregada', readerId: 'b5', holder: 'Jorge Méndez', signature: 'fe_hechos', since: '09:40' },
+  { id: sala(5), name: 'Sala 5', model: 'HP ProBook 440', roomId: 's5', state: 'entregada', readerId: 'b5', holder: 'Lic. Laura Jiménez', holderRole: 'abogado', signature: 'fe_hechos', since: '09:40' },
   { id: sala(6), name: 'Sala 6', model: 'HP ProBook 440', roomId: 's6', state: 'con_falla', readerId: 'b6' },
   { id: sala(7), name: 'Sala 7', model: 'Lenovo ThinkPad E14', roomId: 's7', state: 'disponible', readerId: 'b7' },
   { id: sala(8), name: 'Sala 8', model: 'Lenovo ThinkPad E14', roomId: 's8', state: 'laboratorio', readerId: null },
-  { id: sala(9), name: 'Sala 9', model: 'Dell Latitude 3440', roomId: 's9', state: 'entregada', readerId: 'b9', holder: 'Sofía Lara', signature: 'biometrico_ine', since: '11:20' },
+  { id: sala(9), name: 'Sala 9', model: 'Dell Latitude 3440', roomId: 's9', state: 'entregada', readerId: 'b9', holder: 'Karla Ortiz', holderRole: 'asistente', signature: 'biometrico_ine', since: '11:20' },
   { id: sala(11), name: 'Sala 11', model: 'Dell Latitude 3440', roomId: 's11', state: 'disponible', readerId: 'b11' },
   { id: 'CAL-01', name: 'Calle 1', model: 'Lenovo ThinkPad E14', roomId: 'calle', state: 'en_calle', readerId: 'c1', holder: 'Lic. Martínez · Pas. Ruiz', since: '08:30' },
   { id: 'CAL-02', name: 'Calle 2', model: 'Lenovo ThinkPad E14', roomId: 'calle', state: 'disponible', readerId: 'c2' },
@@ -69,4 +70,5 @@ export const incidents: MockIncident[] = [
 ];
 
 export const pasantes = ['Daniela Ruiz', 'Jorge Méndez', 'Sofía Lara', 'Iván Vega', 'Paola Núñez', 'Ricardo Soto'];
+export const asistentes = ['Karla Ortiz', 'Miguel Ángel Paz', 'Fernanda Ríos'];
 export const abogados = ['Lic. Ana Martínez', 'Lic. Carlos Herrera', 'Lic. Laura Jiménez', 'Lic. Roberto Silva'];

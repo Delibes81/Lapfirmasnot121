@@ -142,6 +142,17 @@ CREATE TABLE lab_visits (
 CREATE UNIQUE INDEX one_open_lab_visit ON lab_visits(laptop_id) WHERE returned_at IS NULL;
 
 -- ---------- 7. Recepción: préstamos de laptops de sala ----------
+-- La laptop de sala se presta a quien le toque la sala: pasante, asistente o abogado.
+-- Pasantes y abogados ya tienen tabla; se agrega una igual para asistentes.
+CREATE TABLE asistentes (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name       text UNIQUE NOT NULL,
+  active     boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TYPE borrower_kind  AS ENUM ('pasante','asistente','abogado');
 CREATE TYPE signature_type AS ENUM ('fe_hechos','biometrico_ine');
 
 CREATE TABLE room_loans (
@@ -149,7 +160,9 @@ CREATE TABLE room_loans (
   room_id         uuid NOT NULL REFERENCES rooms(id),
   laptop_id       text NOT NULL REFERENCES laptops(id),   -- la laptop de la sala al momento del préstamo
                                                           -- (se guarda por si después se sustituye)
-  pasante_id      uuid NOT NULL REFERENCES pasantes(id),
+  borrower_kind   borrower_kind NOT NULL,                 -- a quién se le entregó
+  pasante_id      uuid REFERENCES pasantes(id),
+  asistente_id    uuid REFERENCES asistentes(id),
   lawyer_id       uuid REFERENCES lawyers(id),
   signature       signature_type NOT NULL,
   device_id       uuid REFERENCES biometric_devices(id),  -- lector usado (obligatorio si biométrico)
@@ -160,6 +173,11 @@ CREATE TABLE room_loans (
   received_by     uuid REFERENCES auth.users(id),
   notes           text,
   CHECK (signature <> 'biometrico_ine' OR device_id IS NOT NULL),
+  -- exactamente una persona, y que coincida con borrower_kind (FK reales, no texto)
+  CHECK (num_nonnulls(pasante_id, asistente_id, lawyer_id) = 1),
+  CHECK (  (borrower_kind = 'pasante'   AND pasante_id   IS NOT NULL)
+        OR (borrower_kind = 'asistente' AND asistente_id IS NOT NULL)
+        OR (borrower_kind = 'abogado'   AND lawyer_id    IS NOT NULL)),
   CHECK (received_at IS NULL OR received_at >= delivered_at)
 );
 CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE received_at IS NULL;
@@ -167,7 +185,7 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- ---------- 8. Funciones (RPC) atómicas ----------
 -- Cada una valida el rol, cambia la laptop y escribe el registro en UNA transacción
 -- (hoy el front hace 2-3 llamadas separadas y puede quedar a medias).
---   deliver_room_laptop(room_id, pasante_id, signature, lawyer_id?, expected_back?)    -> room_loans.id   [admin, recepción]
+--   deliver_room_laptop(room_id, borrower_kind, borrower_id, signature, expected_back?) -> room_loans.id   [admin, recepción]
 --       (la laptop se toma de rooms.laptop_id; recepción nunca elige laptop;
 --        falla si esa laptop no está 'disponible', p. ej. en laboratorio => sala sin laptop)
 --   receive_room_laptop(loan_id, notes?)                                               [admin, recepción]
@@ -187,7 +205,7 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- Todas las tablas: ENABLE ROW LEVEL SECURITY, y se BORRAN las políticas
 -- "Allow all operations for everyone" de laptops y assignments.
 --   admin_sistemas : SELECT/INSERT/UPDATE/DELETE en todo.
---   recepcion      : SELECT en rooms, laptops (sala y calle), biometric_devices, pasantes, lawyers,
+--   recepcion      : SELECT en rooms, laptops (sala y calle), biometric_devices, pasantes, asistentes, lawyers,
 --                    room_loans, incidents.
 --                    Sin INSERT/UPDATE/DELETE directo en ninguna tabla: escribe SOLO vía las RPC
 --                    deliver_room_laptop, receive_room_laptop y report_incident, que rechazan
