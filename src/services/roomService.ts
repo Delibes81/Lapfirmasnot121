@@ -14,7 +14,8 @@ export const roomService = {
   async getAll(): Promise<Room[]> {
     const { data, error } = await supabase.from('rooms').select('*').order('name');
     if (error) throw error;
-    return (data ?? []).map(mapRoom);
+    // Orden natural: Sala 3, Sala 4 ... Sala 11 (no Sala 11 antes de Sala 3).
+    return (data ?? []).map(mapRoom).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
   },
 
   async create(room: { name: string; notes?: string }): Promise<Room> {

@@ -15,16 +15,18 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const { signOut, isAuthenticated, isAdmin, isReception, displayName, loading: authLoading } = useAuth();
-  const staffLabel = isReception ? 'Recepción' : 'Administrador';
+  const staffLabel = isReception ? 'Recepción' : isAdmin ? 'Administrador' : 'Personal';
 
   // Initialize data
   useEffect(() => {
     loadData();
   }, []);
 
-  const loadData = async () => {
+  // La primera carga muestra la pantalla de espera; las recargas después de un cambio no,
+  // para no sacar al usuario de la pestaña en la que está.
+  const loadData = async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       setError(null);
       
       const laptopsData = await laptopService.getAllLaptops();
@@ -70,7 +72,7 @@ function App() {
           <h2 className="text-xl font-semibold text-gray-900 mb-2">Error de Conexión</h2>
           <p className="text-gray-600 mb-4">{error}</p>
           <button
-            onClick={loadData}
+            onClick={() => loadData()}
             className="px-4 py-2 bg-notaria-600 text-white rounded-lg hover:bg-notaria-700 transition-colors"
           >
             Reintentar
@@ -81,7 +83,7 @@ function App() {
   }
 
   const refreshData = () => {
-    loadData();
+    loadData(false);
   };
 
   const handleAdminClick = () => {
