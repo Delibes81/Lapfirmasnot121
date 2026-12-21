@@ -112,7 +112,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 - Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
 - La laptop de sala se presta a **quien le toque la sala: pasante, asistente o abogado**. Se agrega el catálogo de asistentes; el campo opcional "abogado responsable" se quitó porque el abogado ya puede ser quien la recibe.
 - Horas en recepción: **solo hora de entrega y hora de regreso**; la duración se calcula. No hay hora programada ni regreso estimado.
-- Se **conserva la vista pública** sin iniciar sesión y el formulario de solicitudes, mostrando lo mismo que hoy pero en solo lectura (ver permisos).
+- Se **conserva la vista pública** sin iniciar sesión y el formulario de solicitudes, mostrando lo mismo que hoy (incluidos el nombre de quien tiene cada laptop y los números de serie de laptops y lectores), pero en solo lectura (ver permisos).
 - Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
@@ -120,7 +120,6 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 1. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
 2. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
 3. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
-4. La vista pública hoy muestra a cualquiera, sin sesión, el nombre de quien tiene cada laptop y los números de serie. Se conserva así, pero ¿prefieres ocultar esos datos y dejar solo el estado de cada laptop?
 
 ## Prototipo
 
