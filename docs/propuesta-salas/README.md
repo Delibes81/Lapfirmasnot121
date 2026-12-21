@@ -115,12 +115,12 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 - Horas en recepción: **solo hora de entrega y hora de regreso**; la duración se calcula. No hay hora programada ni regreso estimado.
 - Se **conserva la vista pública** sin iniciar sesión y el formulario de solicitudes, mostrando lo mismo que hoy (incluidos el nombre de quien tiene cada laptop y los números de serie de laptops y lectores), pero en solo lectura (ver permisos).
 - Lector en **reemplazo** = el lector se va a desechar y la laptop queda esperando el nuevo. Cuando llega, el nuevo se liga a esa laptop como activo y el viejo pasa a baja. Mientras espera, la laptop solo sirve para fe de hechos.
+- El **mantenimiento del viernes incluye las 13 laptops**: las 8 de sala y las 5 de calle. Si una de calle está fuera ese día, se revisa al regresar y queda registrada en el mismo viernes. La que esté en laboratorio no se revisa ese viernes.
 - Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
 
-1. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
-2. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+1. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
 
 ## Prototipo
 

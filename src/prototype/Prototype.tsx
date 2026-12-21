@@ -367,13 +367,19 @@ function MantenimientoScreen() {
     ['LAP-S05 · Sala 5', 'Regular', '74%', 'OK', 'Limpieza de teclado', 'done'],
     ['LAP-S06 · Sala 6', 'Regular', '71%', 'Falla', 'USB izquierdo flojo; el lector se desconecta.', 'lab'],
     ['LAP-S07 · Sala 7', '', '', '', '', 'pending'],
+    ['LAP-S08 · Sala 8', '—', '', '', 'En laboratorio desde 15 dic', 'inlab'],
     ['LAP-S09 · Sala 9', '', '', '', '', 'pending'],
-    ['CAL-01', '—', '', '', 'En calle, se revisa al regresar', 'skip'],
+    ['LAP-S11 · Sala 11', '', '', '', '', 'pending'],
+    ['CAL-01 · Calle', '—', '', '', 'En calle, se revisa al regresar', 'skip'],
+    ['CAL-02 · Calle', 'Buena', '90%', 'OK', 'Módem y cable completos', 'done'],
+    ['CAL-03 · Calle', '—', '', '', 'En calle, se revisa al regresar', 'skip'],
+    ['CAL-04 · Calle', '', '', '', '', 'pending'],
+    ['CAL-05 · Calle', '—', '', '', 'En calle, se revisa al regresar', 'skip'],
   ];
   const tone = (v: string) => v === 'Buena' || v === 'OK' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : v === 'Regular' ? 'bg-amber-50 text-amber-700 ring-amber-600/20' : v === 'Falla' || v === 'Mala' ? 'bg-red-50 text-red-700 ring-red-600/20' : 'bg-gray-50 text-gray-400 ring-gray-300/30';
   return (
     <>
-      <PageTitle title="Mantenimiento del viernes" subtitle="Viernes 18 de diciembre de 2026 · 4 de 13 revisadas" action={<div className="flex gap-2"><Btn tone="ghost" icon={<CalendarDays className="h-4 w-4" />}>Viernes anteriores</Btn><Btn icon={<CheckCircle2 className="h-4 w-4" />}>Cerrar revisión</Btn></div>} />
+      <PageTitle title="Mantenimiento del viernes" subtitle="Viernes 18 de diciembre de 2026 · 5 de 12 revisadas · 8 de sala + 5 de calle, 1 en laboratorio" action={<div className="flex gap-2"><Btn tone="ghost" icon={<CalendarDays className="h-4 w-4" />}>Viernes anteriores</Btn><Btn icon={<CheckCircle2 className="h-4 w-4" />}>Cerrar revisión</Btn></div>} />
       <div className="mb-4 h-2 overflow-hidden rounded-full bg-gray-200"><div className="h-full w-1/3 rounded-full bg-notaria-600" /></div>
       <Card className="overflow-hidden">
         <table className="w-full text-sm">
@@ -388,7 +394,8 @@ function MantenimientoScreen() {
                 <td className="max-w-xs text-xs text-gray-600">{st === 'pending' ? <input className="w-full rounded-lg border border-gray-200 px-2 py-1 text-xs" placeholder="Notas…" /> : notes}</td>
                 <td className="pr-4 text-right">
                   {st === 'lab' ? <span className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white"><FlaskConical className="h-3 w-3" />Enviar a laboratorio</span>
-                    : st === 'done' ? <span className="text-xs font-medium text-emerald-600">Sigue en sala</span>
+                    : st === 'done' ? <span className="text-xs font-medium text-emerald-600">{id.startsWith('CAL') ? 'Lista para calle' : 'Sigue en sala'}</span>
+                    : st === 'inlab' ? <span className="text-xs font-medium text-violet-600">No se revisa</span>
                     : st === 'skip' ? <span className="text-xs text-gray-400">Pendiente</span>
                     : <span className="rounded-lg bg-notaria-600 px-2.5 py-1 text-[11px] font-semibold text-white">Guardar</span>}
                 </td>

@@ -118,6 +118,8 @@ CREATE TABLE maintenance_checks (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   laptop_id     text NOT NULL REFERENCES laptops(id) ON DELETE CASCADE,
   check_date    date NOT NULL,                       -- el viernes de la revisión
+  -- Aplica a las 13 laptops (8 de sala + 5 de calle). Si una de calle está fuera el viernes,
+  -- se guarda después con el mismo check_date.
   battery       battery_health NOT NULL,
   battery_pct   smallint CHECK (battery_pct BETWEEN 0 AND 100),
   usb           port_status NOT NULL,
