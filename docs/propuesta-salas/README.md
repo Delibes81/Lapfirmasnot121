@@ -30,7 +30,7 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 - Recepción no puede registrar nada sobre laptops de firmas a calle (las RPC lo rechazan).
 - Si la laptop de una sala está en laboratorio, la sala queda sin laptop: no se puede entregar en esa sala y no existe laptop temporal.
 - Una laptop no se puede entregar dos veces (índice único sobre el préstamo abierto).
-- Una firma "biométricos con INE" exige un lector registrado.
+- Una firma "biométricos con INE" exige que la laptop tenga un lector **activo**. Si su lector está en reemplazo, con falla o reportado, solo se puede entregar para fe de hechos.
 - Cada préstamo tiene exactamente una persona (pasante, asistente o abogado), ligada por FK y no por texto.
 - Un lector "reportado al Colegio" debe tener fecha y folio.
 - Cada laptop tiene como máximo un lector activo.
@@ -46,7 +46,8 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 | `save_maintenance_check` | admin | Guarda la revisión del viernes de una laptop |
 | `send_to_lab` / `return_from_lab` | admin (encargado) | Botón **Enviar a laboratorio** y su regreso. Mientras tanto la sala queda **sin laptop** |
 | `report_reader_to_colegio` | admin | Estado `reportado_colegio` con fecha y folio |
-| `replace_reader` | admin | Liga el lector nuevo (`reemplazo`) a la laptop y desliga el anterior |
+| `mark_reader_for_replacement` | admin | Marca el lector como **reemplazo**: se va a desechar y la laptop queda esperando el nuevo |
+| `install_new_reader` | admin | Cuando llega el lector nuevo: queda activo y ligado a la laptop, y el viejo pasa a baja |
 | `replace_room_laptop` | admin | Reemplazo **definitivo** de la laptop de una sala (la anterior se da de baja). No sirve para préstamos temporales |
 | `assign_street_laptop` / `return_street_laptop` | admin | Lo que hoy hacen `assignLaptop`/`returnLaptop`, pero en una sola transacción |
 
@@ -113,13 +114,13 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 - La laptop de sala se presta a **quien le toque la sala: pasante, asistente o abogado**. Se agrega el catálogo de asistentes; el campo opcional "abogado responsable" se quitó porque el abogado ya puede ser quien la recibe.
 - Horas en recepción: **solo hora de entrega y hora de regreso**; la duración se calcula. No hay hora programada ni regreso estimado.
 - Se **conserva la vista pública** sin iniciar sesión y el formulario de solicitudes, mostrando lo mismo que hoy (incluidos el nombre de quien tiene cada laptop y los números de serie de laptops y lectores), pero en solo lectura (ver permisos).
+- Lector en **reemplazo** = el lector se va a desechar y la laptop queda esperando el nuevo. Cuando llega, el nuevo se liga a esa laptop como activo y el viejo pasa a baja. Mientras espera, la laptop solo sirve para fe de hechos.
 - Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
 
-1. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
-2. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
-3. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+1. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
+2. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
 
 ## Prototipo
 

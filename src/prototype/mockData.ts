@@ -42,12 +42,13 @@ export const laptops: MockLaptop[] = [
 
 export const readers: MockReader[] = [
   { id: 'b3', serial: 'P320E09638', laptopId: sala(3), state: 'activo', since: '2025-03-02' },
-  { id: 'b4', serial: 'P320E09639', laptopId: sala(4), state: 'activo', since: '2025-03-02' },
+  // 'reemplazo' = este lector se va a desechar; la laptop espera el lector nuevo
+  { id: 'b4', serial: 'P320E09639', laptopId: sala(4), state: 'reemplazo', since: '2026-12-15' },
   { id: 'b5', serial: 'P320E09640', laptopId: sala(5), state: 'activo', since: '2025-03-02' },
   { id: 'b6', serial: 'P320E09641', laptopId: sala(6), state: 'con_falla', since: '2026-12-11' },
   { id: 'b7', serial: 'P320E09642', laptopId: sala(7), state: 'activo', since: '2025-03-02' },
   { id: 'bx', serial: 'P320E09643', laptopId: null, state: 'reportado_colegio', colegioDate: '2026-12-04', colegioFolio: 'CNCDMX-2026-01873', replacedBy: 'b9', since: '2026-12-04' },
-  { id: 'b9', serial: 'P320E10221', laptopId: sala(9), state: 'reemplazo', replaces: 'bx', since: '2026-12-08' },
+  { id: 'b9', serial: 'P320E10221', laptopId: sala(9), state: 'activo', replaces: 'bx', since: '2026-12-08' },
   { id: 'b11', serial: 'P320E09645', laptopId: sala(11), state: 'activo', since: '2025-03-02' },
   { id: 'c1', serial: 'P320E09646', laptopId: 'CAL-01', state: 'activo', since: '2025-06-10' },
   { id: 'c2', serial: 'P320E09647', laptopId: 'CAL-02', state: 'activo', since: '2025-06-10' },

@@ -60,13 +60,16 @@ ALTER TABLE laptops ADD COLUMN condition laptop_condition NOT NULL DEFAULT 'disp
 
 -- ---------- 3. Lectores biométricos ----------
 CREATE TYPE reader_status AS ENUM ('activo','con_falla','reportado_colegio','baja','reemplazo');
+-- 'reemplazo' lo lleva el lector VIEJO: se va a desechar y su laptop queda esperando el nuevo.
+-- Sigue ligado a la laptop (para saber cuál espera) hasta que llega el nuevo; entonces pasa a 'baja'.
+-- Mientras la laptop no tenga un lector 'activo', solo se puede entregar para fe de hechos.
 
 ALTER TABLE biometric_devices
   ADD COLUMN laptop_id      text REFERENCES laptops(id) ON DELETE SET NULL,
   ADD COLUMN status         reader_status NOT NULL DEFAULT 'activo',
   ADD COLUMN colegio_date   date,
   ADD COLUMN colegio_folio  text,
-  ADD COLUMN replaces_id    uuid REFERENCES biometric_devices(id),   -- este lector sustituye a…
+  ADD COLUMN replaces_id    uuid REFERENCES biometric_devices(id),   -- en el lector nuevo: a qué lector sustituyó
   ADD COLUMN notes          text;
 
 -- Un lector "vivo" por laptop
@@ -188,6 +191,7 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- (hoy el front hace 2-3 llamadas separadas y puede quedar a medias).
 --   deliver_room_laptop(room_id, borrower_kind, borrower_id, signature)                -> room_loans.id   [admin, recepción]
 --       (la laptop se toma de rooms.laptop_id; recepción nunca elige laptop;
+--        si signature = 'biometrico_ine', la laptop debe tener un lector 'activo';
 --        falla si esa laptop no está 'disponible', p. ej. en laboratorio => sala sin laptop)
 --   receive_room_laptop(loan_id, notes?)                                               [admin, recepción]
 --   report_incident(laptop_id?, device_id?, category, description, blocks_use)          -> incidents.id
@@ -197,7 +201,9 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 --   send_to_lab(laptop_id, reason, provider?, expected_back?, reader_kept, maintenance_id?, incident_id?)  [solo admin]
 --   return_from_lab(lab_visit_id, result)                                              [solo admin]
 --   report_reader_to_colegio(device_id, colegio_date, colegio_folio, notes?)           [solo admin]
---   replace_reader(old_device_id, new_device_id)                                       [solo admin]
+--   mark_reader_for_replacement(device_id, notes?)  lector -> 'reemplazo' (se va a desechar)  [solo admin]
+--   install_new_reader(laptop_id, new_device_id)    el nuevo queda 'activo' y ligado a la laptop,
+--       con replaces_id = el viejo; el viejo pasa a 'baja' y se desliga. Todo en una transacción.  [solo admin]
 --   replace_room_laptop(room_id, new_laptop_id)   reemplazo definitivo; la anterior pasa a 'baja'  [solo admin]
 --       (rechaza la llamada si la laptop actual tiene un envío a laboratorio abierto: no hay temporales)
 --   assign_street_laptop / return_street_laptop  (= assignLaptop/returnLaptop actuales, movidas a SQL)

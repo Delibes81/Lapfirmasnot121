@@ -23,7 +23,7 @@ const readerState: Record<ReaderState, { label: string; cls: string }> = {
   con_falla: { label: 'Con falla', cls: 'bg-red-50 text-red-700 ring-red-600/20' },
   reportado_colegio: { label: 'Reportado al Colegio', cls: 'bg-orange-50 text-orange-700 ring-orange-600/20' },
   baja: { label: 'Dado de baja', cls: 'bg-slate-100 text-slate-600 ring-slate-500/20' },
-  reemplazo: { label: 'Reemplazo', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20' },
+  reemplazo: { label: 'Reemplazo · por desechar', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20' },
 };
 
 function Pill({ cls, children }: { cls: string; children: ReactNode }) {
@@ -137,6 +137,7 @@ function LaptopTile({ l, compact = false, admin = true, actions = true }: { l: M
       {!compact && (
         <div className="mt-2.5 space-y-1 text-[12px]">
           <div className="flex items-center gap-1.5 text-gray-600"><Fingerprint className="h-3.5 w-3.5 text-gray-400" />{r ? <>{r.serial} <Pill cls={readerState[r.state].cls}>{readerState[r.state].label}</Pill></> : <span className="italic text-gray-400">Sin lector ligado</span>}</div>
+          {r && r.state !== 'activo' && l.state !== 'laboratorio' && <div className="text-[11px] font-medium text-amber-700">{r.state === 'reemplazo' ? 'Esperando lector nuevo · ' : ''}Solo fe de hechos</div>}
           {l.holder && <div className="flex items-center gap-1.5 text-gray-700"><Users className="h-3.5 w-3.5 text-gray-400" />{l.holder}{l.since && <span className="text-gray-400">· desde {l.since}</span>}</div>}
         </div>
       )}
@@ -216,7 +217,7 @@ function FichaScreen() {
           <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100"><Fingerprint className="h-5 w-5 text-slate-600" /></div><div><p className="font-bold">{r.serial}</p><Pill cls={readerState[r.state].cls}>{readerState[r.state].label}</Pill></div></div>
           <div className="mt-4 flex flex-wrap gap-1.5">
             <span className="rounded-lg bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-700">Reportar al Colegio</span>
-            <span className="rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700">Ligar reemplazo</span>
+            <span className="rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700">Marcar para reemplazo</span>
             <span className="rounded-lg bg-gray-50 px-2 py-1 text-[11px] font-semibold text-gray-600">Dar de baja</span>
           </div>
         </Card>
@@ -289,7 +290,9 @@ function BiometricosScreen() {
                   <td>{l ? <span><b>{l.id}</b> <span className="text-gray-500">· {rooms.find(x => x.id === l.roomId)?.name}</span></span> : <span className="italic text-gray-400">Sin laptop</span>}</td>
                   <td><Pill cls={readerState[r.state].cls}>{readerState[r.state].label}</Pill></td>
                   <td className="text-xs">{r.colegioFolio ? <div><div className="flex items-center gap-1"><CalendarDays className="h-3 w-3 text-gray-400" />{r.colegioDate}</div><div className="flex items-center gap-1 font-mono"><Hash className="h-3 w-3 text-gray-400" />{r.colegioFolio}</div></div> : <span className="text-gray-300">—</span>}</td>
-                  <td className="text-xs">{repl ? <span className="flex items-center gap-1"><RefreshCw className="h-3 w-3 text-indigo-500" />{r.replacedBy ? 'Sustituido por ' : 'Sustituye a '}<b className="font-mono">{repl.serial}</b></span> : <span className="text-gray-300">—</span>}</td>
+                  <td className="text-xs">{r.state === 'reemplazo'
+                    ? <span className="flex flex-col gap-1"><span className="text-indigo-700">Se va a desechar · esperando lector nuevo</span><span className="w-fit rounded-lg bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold text-white">Ligar lector nuevo</span></span>
+                    : repl ? <span className="flex items-center gap-1"><RefreshCw className="h-3 w-3 text-indigo-500" />{r.replacedBy ? 'Sustituido por ' : 'Sustituye a '}<b className="font-mono">{repl.serial}</b></span> : <span className="text-gray-300">—</span>}</td>
                   <td className="pr-4 text-right"><span className="inline-flex gap-1">
                     <span className="rounded-lg bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">Falla</span>
                     <span className="rounded-lg bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-700">Colegio</span>
