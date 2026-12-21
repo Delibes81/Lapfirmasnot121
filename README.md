@@ -40,7 +40,8 @@ En producción las cuentas se crean como indica [`docs/usuarios-produccion.sql`]
 
 - `supabase/migrations/` — esquema actual (las de Bolt están archivadas en `migrations_legacy/`).
 - `src/features/staff/` — pantallas del personal: Salas, Recepción, Mantenimiento, Fallas, Lectores, Personas, Usuarios.
-- `src/components/` — vista pública y módulo de firmas a calle.
+- `src/features/public/` — vista pública (salas, firmas a calle, inventario y solicitud).
+- `src/features/staff/CalleScreen.tsx` — firmas a calle: equipos, historial y solicitudes.
 - `src/services/` — acceso a Supabase; las escrituras pasan por funciones RPC.
 
 ## Producción

@@ -22,20 +22,6 @@ export interface Laptop {
   updatedAt: string;
 }
 
-export interface Pasante {
-  id: string;
-  name: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface BiometricDevice {
-  id: string;
-  serialNumber: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface Lawyer {
   id: string;
   name: string;
@@ -56,8 +42,6 @@ export interface Assignment {
   createdAt: string;
   updatedAt: string;
 }
-
-export type ViewMode = 'public' | 'admin';
 
 export interface LaptopRequest {
   id: string;

@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- este módulo junta componentes y etiquetas/formatos que usan; no afecta a la app */
 // Piezas de interfaz compartidas por las pantallas de salas, recepción, fallas, etc.
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { AlertTriangle, Car, CheckCircle2, Clock, FlaskConical, Ban, X, Loader2 } from 'lucide-react';
 import type { Enums } from './database.types';
 
@@ -202,3 +202,14 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export const initials = (name: string) =>
   name.replace(/^Lic\.?\s+/i, '').split(/\s+/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase();
+
+/** Ejecuta una acción con estado de "guardando" y error; cierra al terminar bien. */
+export function useAction(onDone: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setError(null);
+    try { await fn(); onDone(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+  };
+  return { busy, error, setError, run };
+}

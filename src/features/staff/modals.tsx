@@ -1,21 +1,10 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ConciergeBell, FileText, Fingerprint, FlaskConical, ShieldCheck, Lock, ArrowRightLeft, PackageCheck, Undo2 } from 'lucide-react';
-import { Modal, Btn, Field, inputCls, Segmented, ErrorNote, errorText, incidentCategories, fmtTime, duration,
+import { useAction, Modal, Btn, Field, inputCls, Segmented, ErrorNote, incidentCategories, fmtTime, duration,
   localISODate, type BorrowerKind, type SignatureType, borrowerMeta } from '../../lib/ui';
 import * as api from '../../services/salasService';
 import type { StaffData, RoomView } from './data';
 import type { BiometricDeviceRow, LabVisitRow, RoomLoanRow } from '../../lib/supabase';
-
-/** Ejecuta una acción con estado de "guardando" y error; cierra al terminar bien. */
-function useAction(onDone: () => void) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (fn: () => Promise<unknown>) => {
-    setBusy(true); setError(null);
-    try { await fn(); onDone(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
-  };
-  return { busy, error, setError, run };
-}
 
 // ---------- Reportar falla ----------
 export function ReportarFallaModal({ data, admin, initialLaptop, initialDevice, onClose, onSaved }: {

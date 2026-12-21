@@ -1,12 +1,9 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { LogIn, LogOut, ShieldAlert } from 'lucide-react';
-import PublicView from './components/PublicView';
-import PublicRooms, { type PublicRoom } from './components/PublicRooms';
+import { PublicScreen } from './features/public/PublicScreen';
 import LoginModal from './components/LoginModal';
-import { Laptop } from './types';
-import { laptopService } from './services/laptopService';
 import { useAuth } from './hooks/useAuth';
-import { Loading, errorText } from './lib/ui';
+import { Loading } from './lib/ui';
 
 // Si Vercel publicó una versión nueva mientras la pestaña estaba abierta, el archivo viejo ya no existe:
 // se recarga la página una vez para tomar la versión actual en lugar de quedarse en blanco.
@@ -34,32 +31,12 @@ function Brand() {
   );
 }
 
-/** Sin sesión: la vista pública de siempre (solo lectura) y el formulario de solicitud. */
+/** Sin sesión: salas, firmas a calle e inventario (solo lectura) y el formulario de solicitud. */
 function PublicApp({ onLogin }: { onLogin: () => void }) {
-  const [laptops, setLaptops] = useState<Laptop[] | null>(null);
-  const [rooms, setRooms] = useState<PublicRoom[]>([]);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback((quiet = false) => {
-    if (!quiet) setError(null);
-    Promise.all([laptopService.getPublicLaptops(), laptopService.getPublicRooms()])
-      .then(([l, r]) => { setLaptops(l); setRooms(r); setUpdatedAt(new Date()); setError(null); })
-      // En las recargas automáticas un fallo pasajero no tapa lo que ya se ve.
-      .catch(e => { if (!quiet) setError(errorText(e)); });
-  }, []);
-  useEffect(() => {
-    load();
-    // El estado de las salas cambia durante el día: se refresca cada minuto y al volver a la pestaña.
-    const t = setInterval(() => load(true), 60_000);
-    const onVisible = () => { if (document.visibilityState === 'visible') load(true); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
-  }, [load]);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-teal-50">
       <header className="sticky top-0 z-40 border-b border-gray-200/50 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Brand />
           <button onClick={onLogin} className="inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium text-gray-600 transition-all hover:bg-gray-100 hover:text-gray-900">
             <LogIn className="mr-2 h-4 w-4" />Iniciar sesión
@@ -67,13 +44,7 @@ function PublicApp({ onLogin }: { onLogin: () => void }) {
         </div>
       </header>
       <main>
-        {error ? (
-          <div className="mx-auto max-w-md p-6 text-center">
-            <h2 className="mb-2 text-xl font-semibold text-gray-900">Error de conexión</h2>
-            <p className="mb-4 text-gray-600">{error}</p>
-            <button onClick={() => load()} className="rounded-lg bg-notaria-600 px-4 py-2 text-white hover:bg-notaria-700">Reintentar</button>
-          </div>
-        ) : !laptops ? <Loading text="Conectando con la base de datos…" /> : <><PublicRooms rooms={rooms} updatedAt={updatedAt} /><PublicView laptops={laptops} /></>}
+        <PublicScreen />
       </main>
     </div>
   );

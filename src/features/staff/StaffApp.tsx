@@ -4,11 +4,9 @@ import { useStaffData } from './data';
 import { SalasScreen } from './SalasScreen';
 import { RecepcionScreen, PersonasScreen } from './RecepcionScreen';
 import { FallasScreen, MantenimientoScreen, LectoresScreen, UsuariosScreen } from './AdminScreens';
-import AdminView from '../../components/AdminView';
-import PublicView from '../../components/PublicView';
-import { laptopService } from '../../services/laptopService';
-import { Loading, ErrorNote, Btn, initials, errorText } from '../../lib/ui';
-import type { Laptop } from '../../types';
+import { CalleScreen } from './CalleScreen';
+import { PublicScreen } from '../public/PublicScreen';
+import { Loading, Btn, initials } from '../../lib/ui';
 import type { ProfileRow } from '../../lib/supabase';
 
 const adminNav = [
@@ -45,16 +43,6 @@ export default function StaffApp({ profile, onSignOut }: { profile: ProfileRow; 
   const [tab, go] = useHashTab(nav.map(n => n.id), admin ? 'salas' : 'recepcion');
   const { data, error, loading, reload } = useStaffData();
 
-  // Pantallas heredadas (firmas a calle y vista pública) usan el tipo Laptop de siempre.
-  const [calle, setCalle] = useState<Laptop[]>([]);
-  const [publicLaptops, setPublicLaptops] = useState<Laptop[]>([]);
-  const [legacyError, setLegacyError] = useState<string | null>(null);
-  const loadCalle = useCallback(() => {
-    laptopService.getAllLaptops().then(ls => setCalle(ls.filter(l => l.pool === 'calle'))).catch(e => setLegacyError(errorText(e)));
-  }, []);
-  useEffect(() => { if (admin && tab === 'calle') loadCalle(); }, [admin, tab, loadCalle]);
-  useEffect(() => { if (admin && tab === 'publica') laptopService.getPublicLaptops().then(setPublicLaptops).catch(e => setLegacyError(errorText(e))); }, [admin, tab]);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-teal-50">
       <header className="sticky top-0 z-40 border-b border-gray-200/50 bg-white/80 backdrop-blur-md">
@@ -83,12 +71,11 @@ export default function StaffApp({ profile, onSignOut }: { profile: ProfileRow; 
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {error && <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"><span>No se pudieron cargar los datos: {error}</span><Btn size="sm" tone="ghost" icon={<RefreshCw className="h-3 w-3" />} onClick={reload}>Reintentar</Btn></div>}
-        <ErrorNote error={legacyError} />
-        {tab === 'calle' && admin ? <AdminView laptops={calle} setLaptops={setCalle} onDataChange={() => { loadCalle(); reload(); }} />
-          : tab === 'publica' && admin ? <div className="-mx-4 sm:-mx-6"><PublicView laptops={publicLaptops} /></div>
+        {tab === 'publica' && admin ? <div className="-mx-4 sm:-mx-6"><PublicScreen /></div>
           : tab === 'usuarios' && admin ? <UsuariosScreen currentUserId={profile.user_id} />
           : loading || !data ? <Loading />
           : tab === 'salas' ? <SalasScreen data={data} admin={admin} reload={reload} onGoCalle={admin ? () => go('calle') : undefined} />
+          : tab === 'calle' && admin ? <CalleScreen data={data} reload={reload} />
           : tab === 'recepcion' ? <RecepcionScreen data={data} admin={admin} reload={reload} />
           : tab === 'personas' ? <PersonasScreen data={data} admin={admin} reload={reload} />
           : tab === 'mantenimiento' ? <MantenimientoScreen data={data} reload={reload} />
