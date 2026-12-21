@@ -78,7 +78,7 @@ const eq = (abogado: string) => (puesto: string, name: string): Persona => ({ na
 
 export const abogados: Persona[] = [
   { name: 'Lic. Beatriz Berenice Rodríguez San Juan', detail: 'Abogada revisora' },
-  { name: 'Raúl Clazada Munive', detail: 'Abogado revisor · equipo Lic. Rodríguez San Juan' },
+  { name: 'Raúl Calzada Munive', detail: 'Abogado revisor · equipo Lic. Rodríguez San Juan' },
   { name: 'José Andres Barrientos Domínguez', detail: 'Abogado revisor · equipo Lic. Rodríguez San Juan' },
   ...[
     ['Lic. Luis Arturo Aguilar Sosa', 'Abogado'], ['Lic. Rafael Ángeles Granillo', 'Abogado'],
@@ -89,7 +89,7 @@ export const abogados: Persona[] = [
     ['Lic. Guadalupe Cruz Vicencio', 'Abogada'], ['Lic. Juan Manuel Villagómez Videgaray', 'Abogado'],
     ['Lic. Juan Francisco Morán Bracamontes', 'Abogado'], ['Lic. Melissa Ortiz Morales', 'Abogada'],
     ['Lic. Dulce María Gómez Moyotl', 'Abogada'], ['Lic. Neftalí Gracida Rescalvo', 'Abogado'],
-    ['Lic. Adán Didier Moztezuma Maldonado', 'Abogado'], ['Lic. Jesús Fernando Martínez García', 'Abogado'],
+    ['Lic. Adán Didier Moctezuma Maldonado', 'Abogado'], ['Lic. Jesús Fernando Martínez García', 'Abogado'],
     ['Lic. Luis Antonio Meneses García', 'Abogado'], ['Lic. Aarón Miguel Martínez Mora', 'Abogado'],
     ['Claudia Carapia Tenorio', 'Abogada'],
   ].map(([name, detail]) => ({ name, detail })),
@@ -99,7 +99,7 @@ const notario = (puesto: string, name: string): Persona => ({ name, detail: pues
 export const asistentes: Persona[] = [
   eq('Lic. Aguilar Sosa')('Asist. A', 'Heber Ortega Encarnación'),
   ...['Araceli Vega Jiménez', 'Manuel Valle Roldán', 'Jesús García Zúñiga'].map(n => eq('Lic. Ángeles Granillo')('Asist. B', n)),
-  eq('Lic. Medina Anguiano')('Asist. A', 'Nayelli Acosta Castillo'),
+  eq('Lic. Medina Anguiano')('Asist. A', 'Nallely Acosta Castillo'),
   eq('Lic. Medina Anguiano')('Asist. B', 'Fernanda Sofía Campos'),
   eq('Lic. Ramírez Coria')('Asist. A', 'Luis Martín Valencia Martínez'),
   eq('Lic. Ramírez Coria')('Asist. A', 'Guadalupe Sánchez Ramírez'),
@@ -122,10 +122,10 @@ export const asistentes: Persona[] = [
   eq('Lic. Ortiz Morales')('Asist.', 'Vanessa Samantha Martínez Elizondo'),
   eq('Lic. Gómez Moyotl')('Asist. A', 'Iván Rodriguez González'),
   eq('Lic. Gracida')('Asist. A', 'Gabriela Vianney Gaspar Lazcano'),
-  eq('Lic. Gracida')('Asist.', 'Almary odaliz Gabriela Vázquez Vázquez'),
-  eq('Lic. Moztezuma')('Asist. A', 'Geovanny Alexander Mata Mata'),
-  eq('Lic. Moztezuma')('Asist. A', 'Elizabeth Bautista Sánchez'),
-  eq('Lic. Moztezuma')('Asist. B', 'Jesús Mateo Hernández Ortiz'),
+  eq('Lic. Gracida')('Asist.', 'Almary Odaliz Gabriela Vázquez Vázquez'),
+  eq('Lic. Moctezuma')('Asist. A', 'Geovanny Alexander Mata Mata'),
+  eq('Lic. Moctezuma')('Asist. A', 'Elizabeth Bautista Sánchez'),
+  eq('Lic. Moctezuma')('Asist. B', 'Jesús Mateo Hernández Ortiz'),
   eq('Lic. Martínez García')('Asist. A', 'Itzel Yareni Tovar Flores'),
   eq('Lic. Martínez García')('Asist.', 'Athziri Elena Ortega Gaytán'),
   eq('Lic. Meneses')('Asist. A', 'Samantha Ileana Trillo'),
