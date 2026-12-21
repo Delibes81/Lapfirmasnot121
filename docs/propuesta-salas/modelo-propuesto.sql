@@ -211,7 +211,29 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 --                    Sin INSERT/UPDATE/DELETE directo en ninguna tabla: escribe SOLO vía las RPC
 --                    deliver_room_laptop, receive_room_laptop y report_incident, que rechazan
 --                    cualquier laptop con pool = 'calle'. assignments (calle): solo lectura.
---   anon           : nada, salvo lo que se decida conservar de la vista pública (ver preguntas).
+--   anon (vista pública sin sesión, se conserva):
+--                    SIN acceso a ninguna tabla. Solo puede:
+--                    - SELECT en la vista public_laptops (lo mismo que muestra hoy la vista pública)
+--                    - SELECT en la vista public_lawyer_names (para el formulario de solicitud)
+--                    - INSERT en laptop_requests, solo con status = 'pendiente'
+--                    Se quitan: UPDATE anónimo en laptop_requests, INSERT anónimo en lawyers y
+--                    biometric_devices, y "Allow all operations for everyone" en laptops y assignments.
+--
+-- CREATE VIEW public_laptops WITH (security_barrier) AS
+--   SELECT l.id, l.name, l.brand, l.model, l.serial_number, l.status, l.condition,
+--          r.name AS room_name, l.assigned_user, l.assigned_intern,
+--          l.biometric_serial, l.default_biometric, l.includes_modem, l.includes_modem_cable,
+--          l.assigned_at
+--   FROM laptops l LEFT JOIN rooms r ON r.laptop_id = l.id
+--   WHERE l.is_public;                       -- respeta el interruptor "pública" que ya existe
+-- (vista con dueño postgres: lee la tabla aunque anon no tenga permiso sobre ella)
+-- GRANT SELECT ON public_laptops TO anon;
+--
+-- CREATE VIEW public_lawyer_names AS SELECT id, name FROM lawyers;
+-- GRANT SELECT ON public_lawyer_names TO anon;
+--
+-- CREATE POLICY anon_create_request ON laptop_requests FOR INSERT TO anon
+--   WITH CHECK (status = 'pendiente');     -- anon no puede leer, aprobar ni rechazar solicitudes
 -- Ejemplo:
 -- CREATE POLICY admin_all ON laptops FOR ALL TO authenticated
 --   USING (current_app_role() = 'admin_sistemas') WITH CHECK (current_app_role() = 'admin_sistemas');

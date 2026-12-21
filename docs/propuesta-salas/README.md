@@ -53,16 +53,19 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 
 ## 3. Permisos
 
-| Permiso | Admin sistemas (2) | Recepción (2) |
-|---|:-:|:-:|
-| Ver asignación por sala y firmas a calle | ✅ | ✅ |
-| Ver pasantes, asistentes y abogados | ✅ | ✅ |
-| Entregar / recibir laptops **de sala** | ✅ | ✅ |
-| Reportar falla de laptops **de sala** y sus lectores | ✅ | ✅ |
-| Entregar / recibir / reportar falla de **firmas a calle** | ✅ | ❌ (solo consulta) |
-| Mantenimiento, laboratorio, estados de lectores, reemplazo definitivo de la laptop de una sala, altas y bajas, usuarios | ✅ | ❌ |
+| Permiso | Admin sistemas (2) | Recepción (2) | Sin sesión (vista pública) |
+|---|:-:|:-:|:-:|
+| Ver asignación por sala y firmas a calle | ✅ | ✅ | ✅ solo laptops marcadas como públicas, solo lectura |
+| Ver pasantes, asistentes y abogados | ✅ | ✅ | Solo nombres de abogados (para el formulario) |
+| Enviar una solicitud de laptop | ✅ | ✅ | ✅ (queda pendiente; no puede aprobarla) |
+| Entregar / recibir laptops **de sala** | ✅ | ✅ | ❌ |
+| Reportar falla de laptops **de sala** y sus lectores | ✅ | ✅ | ❌ |
+| Entregar / recibir / reportar falla de **firmas a calle** | ✅ | ❌ (solo consulta) | ❌ |
+| Mantenimiento, laboratorio, estados de lectores, reemplazo definitivo de la laptop de una sala, altas y bajas, usuarios | ✅ | ❌ | ❌ |
 
 Esto se aplica con RLS en Supabase, no solo ocultando botones. Recepción no tiene escritura directa en ninguna tabla: solo puede llamar a tres funciones, y esas validan que la laptop sea de sala.
+
+La vista pública sin sesión se conserva con lo mismo que muestra hoy, pero sale de dos vistas de solo lectura (`public_laptops` y `public_lawyer_names`). Sin sesión ya no se puede tocar ninguna tabla: solo leer esas vistas y crear solicitudes en estado pendiente.
 
 ## 4. Pantallas
 
@@ -109,14 +112,15 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 - Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
 - La laptop de sala se presta a **quien le toque la sala: pasante, asistente o abogado**. Se agrega el catálogo de asistentes; el campo opcional "abogado responsable" se quitó porque el abogado ya puede ser quien la recibe.
 - Horas en recepción: **solo hora de entrega y hora de regreso**; la duración se calcula. No hay hora programada ni regreso estimado.
+- Se **conserva la vista pública** sin iniciar sesión y el formulario de solicitudes, mostrando lo mismo que hoy pero en solo lectura (ver permisos).
 - Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
 
-1. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
-2. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
-3. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
-4. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+1. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
+2. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
+3. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+4. La vista pública hoy muestra a cualquiera, sin sesión, el nombre de quien tiene cada laptop y los números de serie. Se conserva así, pero ¿prefieres ocultar esos datos y dejar solo el estado de cada laptop?
 
 ## Prototipo
 
