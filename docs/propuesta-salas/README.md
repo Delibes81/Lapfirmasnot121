@@ -1,6 +1,8 @@
 # Propuesta: salas, lectores, fallas, mantenimiento, recepción y roles
 
-> Documento para revisión. **No hay nada implementado ni aplicado a Supabase.**
+> **Implementado** en `supabase/migrations/2026122100*` y `src/features/staff/`. Este documento queda como
+> referencia del diseño; el SQL definitivo está en las migraciones, no en `modelo-propuesto.sql`.
+> Para aplicarlo en producción ver [`docs/despliegue.md`](../despliegue.md).
 > Las capturas salen de un prototipo con datos ficticios (`/prototype.html#<pantalla>`, ver al final).
 
 ## 1. Modelo de datos
