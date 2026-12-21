@@ -3,7 +3,6 @@
 
   1. Información
     - Crea un usuario administrador con el correo atirado@notaria121cdmx.com
-    - Contraseña temporal: Notaria121Admin!
     - El usuario podrá cambiar la contraseña después del primer login
 
   2. Seguridad
