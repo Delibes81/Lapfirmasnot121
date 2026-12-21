@@ -27,11 +27,11 @@ const sala = (n: number) => `LAP-S${String(n).padStart(2, '0')}`;
 export const laptops: MockLaptop[] = [
   { id: sala(3), name: 'Sala 3', model: 'Dell Latitude 3440', roomId: 's3', state: 'entregada', readerId: 'b3', holder: 'Daniela Ruiz', holderRole: 'pasante', signature: 'biometrico_ine', since: '10:05' },
   { id: sala(4), name: 'Sala 4', model: 'Dell Latitude 3440', roomId: 's4', state: 'disponible', readerId: 'b4' },
-  { id: sala(5), name: 'Sala 5', model: 'HP ProBook 440', roomId: 's5', state: 'entregada', readerId: 'b5', holder: 'Lic. Laura Jiménez', holderRole: 'abogado', signature: 'fe_hechos', since: '09:40' },
+  { id: sala(5), name: 'Sala 5', model: 'HP ProBook 440', roomId: 's5', state: 'entregada', readerId: 'b5', holder: 'Lic. Iván Ramírez Martínez', holderRole: 'abogado', signature: 'fe_hechos', since: '09:40' },
   { id: sala(6), name: 'Sala 6', model: 'HP ProBook 440', roomId: 's6', state: 'con_falla', readerId: 'b6' },
   { id: sala(7), name: 'Sala 7', model: 'Lenovo ThinkPad E14', roomId: 's7', state: 'disponible', readerId: 'b7' },
   { id: sala(8), name: 'Sala 8', model: 'Lenovo ThinkPad E14', roomId: 's8', state: 'laboratorio', readerId: null },
-  { id: sala(9), name: 'Sala 9', model: 'Dell Latitude 3440', roomId: 's9', state: 'entregada', readerId: 'b9', holder: 'Karla Ortiz', holderRole: 'asistente', signature: 'biometrico_ine', since: '11:20' },
+  { id: sala(9), name: 'Sala 9', model: 'Dell Latitude 3440', roomId: 's9', state: 'entregada', readerId: 'b9', holder: 'Karla Jared Díaz Covarrubias', holderRole: 'asistente', signature: 'biometrico_ine', since: '11:20' },
   { id: sala(11), name: 'Sala 11', model: 'Dell Latitude 3440', roomId: 's11', state: 'disponible', readerId: 'b11' },
   { id: 'CAL-01', name: 'Calle 1', model: 'Lenovo ThinkPad E14', roomId: 'calle', state: 'en_calle', readerId: 'c1', holder: 'Lic. Martínez · Pas. Ruiz', since: '08:30' },
   { id: 'CAL-02', name: 'Calle 2', model: 'Lenovo ThinkPad E14', roomId: 'calle', state: 'disponible', readerId: 'c2' },
@@ -71,5 +71,73 @@ export const incidents: MockIncident[] = [
 ];
 
 export const pasantes = ['Daniela Ruiz', 'Jorge Méndez', 'Sofía Lara', 'Iván Vega', 'Paola Núñez', 'Ricardo Soto'];
-export const asistentes = ['Karla Ortiz', 'Miguel Ángel Paz', 'Fernanda Ríos'];
-export const abogados = ['Lic. Ana Martínez', 'Lic. Carlos Herrera', 'Lic. Laura Jiménez', 'Lic. Roberto Silva'];
+// Abogados y asistentes: tomados del Organigrama 2026 de la notaría (nombres tal como vienen ahí).
+// Los pasantes rotan mucho: Sistemas los captura a mano (los de aquí son de ejemplo).
+export interface Persona { name: string; detail: string }
+const eq = (abogado: string) => (puesto: string, name: string): Persona => ({ name, detail: `${puesto} · equipo ${abogado}` });
+
+export const abogados: Persona[] = [
+  { name: 'Lic. Beatriz Berenice Rodríguez San Juan', detail: 'Abogada revisora' },
+  { name: 'Raúl Clazada Munive', detail: 'Abogado revisor · equipo Lic. Rodríguez San Juan' },
+  { name: 'José Andres Barrientos Domínguez', detail: 'Abogado revisor · equipo Lic. Rodríguez San Juan' },
+  ...[
+    ['Lic. Luis Arturo Aguilar Sosa', 'Abogado'], ['Lic. Rafael Ángeles Granillo', 'Abogado'],
+    ['Lic. Víctor Luis Medina Anguiano', 'Abogado'], ['Lic. Jorge Alejandro Ramírez Coria', 'Abogado'],
+    ['Lic. Humberto Alejandro Montes Tajonar', 'Abogado'], ['Lic. Luis Alberto Cruz Manjarrez Loza', 'Abogado'],
+    ['Lic. Cesar Armando Rocha Arreola', 'Abogado'], ['Lic. Andrea Saraí Suárez Bermudez', 'Abogada'],
+    ['Lic. Edgar Sánchez Magallán González', 'Abogado'], ['Lic. Iván Ramírez Martínez', 'Abogado'],
+    ['Lic. Guadalupe Cruz Vicencio', 'Abogada'], ['Lic. Juan Manuel Villagómez Videgaray', 'Abogado'],
+    ['Lic. Juan Francisco Morán Bracamontes', 'Abogado'], ['Lic. Melissa Ortiz Morales', 'Abogada'],
+    ['Lic. Dulce María Gómez Moyotl', 'Abogada'], ['Lic. Neftalí Gracida Rescalvo', 'Abogado'],
+    ['Lic. Adán Didier Moztezuma Maldonado', 'Abogado'], ['Lic. Jesús Fernando Martínez García', 'Abogado'],
+    ['Lic. Luis Antonio Meneses García', 'Abogado'], ['Lic. Aarón Miguel Martínez Mora', 'Abogado'],
+    ['Claudia Carapia Tenorio', 'Abogada'],
+  ].map(([name, detail]) => ({ name, detail })),
+];
+
+const notario = (puesto: string, name: string): Persona => ({ name, detail: puesto });
+export const asistentes: Persona[] = [
+  eq('Lic. Aguilar Sosa')('Asist. A', 'Heber Ortega Encarnación'),
+  ...['Araceli Vega Jiménez', 'Manuel Valle Roldán', 'Jesús García Zúñiga'].map(n => eq('Lic. Ángeles Granillo')('Asist. B', n)),
+  eq('Lic. Medina Anguiano')('Asist. A', 'Nayelli Acosta Castillo'),
+  eq('Lic. Medina Anguiano')('Asist. B', 'Fernanda Sofía Campos'),
+  eq('Lic. Ramírez Coria')('Asist. A', 'Luis Martín Valencia Martínez'),
+  eq('Lic. Ramírez Coria')('Asist. A', 'Guadalupe Sánchez Ramírez'),
+  eq('Lic. Ramírez Coria')('Asist. B', 'Erik Sebastián Patiño Arana'),
+  eq('Lic. Montes Tajonar')('Asist. A', 'Karla Jared Díaz Covarrubias'),
+  eq('Lic. Montes Tajonar')('Asist. B', 'Vanessa Janely Solis Toscano'),
+  ...['Cinthia Grisselle Baez Bolaños', 'Juana Jazmin Valadés Rodríguez', 'Miriam Adriana Martínez Aguirre'].map(n => eq('Lic. Cruz Manjarrez Loza')('Asist. A', n)),
+  eq('Lic. Rocha Arreola')('Asist. A', 'Alfredo Ortíz Maldonado'),
+  eq('Lic. Rocha Arreola')('Asist. B', 'Alma Nohemí Flores Najera'),
+  eq('Lic. Rocha Arreola')('Asist. B', 'Claudia Navarrete Pineda'),
+  ...['José Angel de la Cruz Fabian', 'Elba Daniela González Arroyo', 'Yael Areli Quiroz Morales'].map(n => eq('Lic. Suárez Bermudez')('Asist.', n)),
+  eq('Lic. Sánchez Magallán')('Asist. A', 'Cynthia Canseco Salcedo'),
+  eq('Lic. Sánchez Magallán')('Asist. B', 'Camila Barbeyto Arambula'),
+  eq('Lic. Iván Ramírez')('Asist. A', 'Diana Paola García Torres'),
+  eq('Lic. Iván Ramírez')('Asist. B', 'Valeria Elena Martínez Villatoro'),
+  eq('Lic. Cruz Vicencio')('Asist. A', 'Alma Isabel Cortés Martínez'),
+  { name: 'Jessica Cristina Bravo Cazares', detail: 'Asistente del notario · Asist. B equipo Lic. Cruz Vicencio' },
+  eq('Lic. Villagómez')('Asist.', 'Heireri Yuritzin García Martínez'),
+  eq('Lic. Morán')('Asist. A', 'Diana Alejandra Aguario Carranza'),
+  eq('Lic. Ortiz Morales')('Asist.', 'Vanessa Samantha Martínez Elizondo'),
+  eq('Lic. Gómez Moyotl')('Asist. A', 'Iván Rodriguez González'),
+  eq('Lic. Gracida')('Asist. A', 'Gabriela Vianney Gaspar Lazcano'),
+  eq('Lic. Gracida')('Asist.', 'Almary odaliz Gabriela Vázquez Vázquez'),
+  eq('Lic. Moztezuma')('Asist. A', 'Geovanny Alexander Mata Mata'),
+  eq('Lic. Moztezuma')('Asist. A', 'Elizabeth Bautista Sánchez'),
+  eq('Lic. Moztezuma')('Asist. B', 'Jesús Mateo Hernández Ortiz'),
+  eq('Lic. Martínez García')('Asist. A', 'Itzel Yareni Tovar Flores'),
+  eq('Lic. Martínez García')('Asist.', 'Athziri Elena Ortega Gaytán'),
+  eq('Lic. Meneses')('Asist. A', 'Samantha Ileana Trillo'),
+  eq('Lic. Martínez Mora')('Asist. A', 'Víctor Najera Martínez'),
+  eq('Lic. Martínez Mora')('Asist. A', 'Karen Jaqueline Tovar'),
+  // Asistentes del notario
+  notario('Asistente A del notario', 'Armando Gómez Vilchis'),
+  notario('Asist. B · equipo Armando Gómez Vilchis', 'Daniela Gómez Vilchis'),
+  notario('Asistente del notario', 'Jannet Delgado Solis'),
+  notario('Asistente del notario', 'Mariana de la Luz García Durán'),
+  notario('Asistente A del notario', 'Bryan Eduardo Lara Lira'),
+  notario('Asist. B · equipo Bryan Eduardo Lara Lira', 'Carlos Enrique Oropeza Mendoza'),
+  notario('Asistente A del notario', 'Renato Toledo Rendón'),
+  notario('Asistente AMA · Secretaría', 'Lic. Elizabeth Lara Alejo'),
+].sort((a, b) => a.name.localeCompare(b.name, 'es'));

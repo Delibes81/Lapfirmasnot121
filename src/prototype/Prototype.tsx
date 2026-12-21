@@ -503,21 +503,34 @@ function EntregarModal() {
 
 // ---------- 7. Directorio (recepción) ----------
 function DirectorioScreen() {
+  const Row = ({ name, detail }: { name: string; detail?: string }) => {
+    const has = laptops.find(l => l.holder === name && l.state === 'entregada');
+    return (
+      <li className="flex items-center justify-between gap-2 py-2 text-sm">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-notaria-50 text-[11px] font-bold text-notaria-700">{name.replace('Lic. ', '').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase()}</span>
+          <span className="min-w-0"><span className="block truncate">{name}</span>{detail && <span className="block truncate text-[11px] text-gray-500">{detail}</span>}</span>
+        </span>
+        {has ? <span className="shrink-0 whitespace-nowrap"><Pill cls={laptopState.entregada.cls}>{has.id}</Pill></span> : null}
+      </li>
+    );
+  };
+  const Head = ({ t, n, note }: { t: string; n: number; note?: string }) => (
+    <p className="mb-2 font-bold text-gray-900">{t} <span className="text-sm font-normal text-gray-400">({n})</span>{note && <span className="ml-2 text-[11px] font-normal text-gray-400">{note}</span>}</p>
+  );
+  const half = Math.ceil(asistentes.length / 2);
   return (
     <>
-      <PageTitle title="Pasantes, asistentes y abogados" subtitle="Cualquiera de ellos puede recibir la laptop de la sala que le toque" action={<Pill cls="bg-slate-100 text-slate-600 ring-slate-400/20"><Lock className="h-3 w-3" />Altas y bajas: Sistemas</Pill>} />
-      <div className="grid grid-cols-3 gap-4">
-        {[['Pasantes', pasantes], ['Asistentes', asistentes], ['Abogados', abogados]].map(([t, list]) => (
-          <Card key={t as string} className="p-5">
-            <p className="mb-3 font-bold text-gray-900">{t as string} <span className="text-sm font-normal text-gray-400">({(list as string[]).length})</span></p>
-            <ul className="divide-y divide-gray-100">
-              {(list as string[]).map(n => {
-                const has = laptops.find(l => l.holder === n && l.state === 'entregada');
-                return <li key={n} className="flex items-center justify-between py-2.5 text-sm"><span className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-full bg-notaria-50 text-[11px] font-bold text-notaria-700">{n.replace('Lic. ', '').split(' ').map(s => s[0]).join('').slice(0, 2)}</span>{n}</span>{has ? <Pill cls={laptopState.entregada.cls}>Tiene {has.id}</Pill> : <span className="text-xs text-gray-300">—</span>}</li>;
-              })}
-            </ul>
-          </Card>
-        ))}
+      <PageTitle title="Pasantes, asistentes y abogados" subtitle="Abogados y asistentes según el Organigrama 2026. Cualquiera puede recibir la laptop de la sala que le toque." action={<div className="flex items-center gap-2"><div className="relative w-64"><Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" /><input className={`${inputCls} pl-9`} placeholder="Buscar persona…" /></div><Pill cls="bg-slate-100 text-slate-600 ring-slate-400/20"><Lock className="h-3 w-3" />Altas y bajas: Sistemas</Pill></div>} />
+      <div className="grid grid-cols-4 gap-4">
+        <Card className="p-5"><Head t="Abogados" n={abogados.length} /><ul className="divide-y divide-gray-100">{abogados.map(p => <Row key={p.name} {...p} />)}</ul></Card>
+        <Card className="col-span-2 p-5"><Head t="Asistentes" n={asistentes.length} />
+          <div className="grid grid-cols-2 gap-x-6">
+            <ul className="divide-y divide-gray-100">{asistentes.slice(0, half).map(p => <Row key={p.name} {...p} />)}</ul>
+            <ul className="divide-y divide-gray-100">{asistentes.slice(half).map(p => <Row key={p.name} {...p} />)}</ul>
+          </div>
+        </Card>
+        <Card className="p-5"><Head t="Pasantes" n={pasantes.length} note="se capturan a mano" /><ul className="divide-y divide-gray-100">{pasantes.map(n => <Row key={n} name={n} />)}</ul></Card>
       </div>
     </>
   );

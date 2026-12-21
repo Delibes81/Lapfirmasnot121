@@ -85,7 +85,7 @@ La vista pública sin sesión se conserva con lo mismo que muestra hoy, pero sal
 | 10 | Modal Entregar laptop de sala (pasante, asistente o abogado) | ![](capturas/10-entregar.png) |
 | 11 | Salas, vista de recepción: entregar/recibir/falla en las 8 salas; sin firmas a calle | ![](capturas/11-recepcionista.png) |
 | 12 | Modal Reportar falla desde recepción (solo salas) | ![](capturas/12-falla-recepcion.png) |
-| 13 | Pasantes, asistentes y abogados (recepción) | ![](capturas/13-directorio.png) |
+| 13 | Pasantes, asistentes y abogados (recepción). Abogados y asistentes vienen del Organigrama 2026; los pasantes rotan mucho y Sistemas los captura a mano | ![](capturas/13-directorio.png) |
 | 14 | Usuarios y permisos | ![](capturas/14-usuarios.png) |
 
 ## 5. Revisión del código actual
