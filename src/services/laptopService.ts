@@ -58,6 +58,11 @@ export const laptopService = {
   },
 
   /** Lo que muestra la vista pública sin sesión. */
+  /** Estado actual de cada sala (vista pública, sin sesión). */
+  async getPublicRooms() {
+    return supabase.from('public_rooms').select('*').order('number').then(ok);
+  },
+
   async getPublicLaptops(): Promise<Laptop[]> {
     const data = await supabase.from('public_laptops').select('*').order('id').then(ok);
     return data.map(mapPublicLaptop);

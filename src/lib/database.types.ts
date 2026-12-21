@@ -43,6 +43,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_laptops"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assignments_laptop_id_fkey"
+      columns: ["laptop_id"]
+isOneToOne: false
+      referencedRelation: "public_rooms"
+      referencedColumns: ["laptop_id"]
     }
                   ]
                 },"biometric_devices": {
@@ -69,6 +75,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_laptops"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "biometric_devices_laptop_id_fkey"
+      columns: ["laptop_id"]
+isOneToOne: false
+      referencedRelation: "public_rooms"
+      referencedColumns: ["laptop_id"]
     },{
       foreignKeyName: "biometric_devices_replaces_id_fkey"
       columns: ["replaces_id"]
@@ -127,6 +139,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_laptops"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incidents_laptop_id_fkey"
+      columns: ["laptop_id"]
+isOneToOne: false
+      referencedRelation: "public_rooms"
+      referencedColumns: ["laptop_id"]
     }
                   ]
                 },"lab_visits": {
@@ -159,6 +177,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_laptops"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lab_visits_laptop_id_fkey"
+      columns: ["laptop_id"]
+isOneToOne: false
+      referencedRelation: "public_rooms"
+      referencedColumns: ["laptop_id"]
     },{
       foreignKeyName: "lab_visits_maintenance_id_fkey"
       columns: ["maintenance_id"]
@@ -233,6 +257,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_laptops"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_checks_laptop_id_fkey"
+      columns: ["laptop_id"]
+isOneToOne: false
+      referencedRelation: "public_rooms"
+      referencedColumns: ["laptop_id"]
     }
                   ]
                 },"pasantes": {
@@ -320,6 +350,12 @@ isOneToOne: false
       referencedRelation: "public_laptops"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "room_loans_laptop_id_fkey"
+      columns: ["laptop_id"]
+isOneToOne: false
+      referencedRelation: "public_rooms"
+      referencedColumns: ["laptop_id"]
+    },{
       foreignKeyName: "room_loans_lawyer_id_fkey"
       columns: ["lawyer_id"]
 isOneToOne: false
@@ -394,6 +430,14 @@ isOneToOne: false
                            "id"?: string | null,"name"?: string | null
                          }
                         Relationships: [
+                    
+                  ]
+                },"public_rooms": {
+                  Row: {
+                    "borrower_kind": string | null,"borrower_name": string | null,"delivered_at": string | null,"estado": string | null,"laptop_id": string | null,"laptop_name": string | null,"name": string | null,"number": number,"signature": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
                     
                   ]
                 }

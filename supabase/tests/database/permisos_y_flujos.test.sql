@@ -2,7 +2,7 @@
 -- Usa los datos de supabase/seed.sql. Todo se revierte al final.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(46);
+SELECT plan(50);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p uuid) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -73,6 +73,13 @@ SELECT throws_like($$ SELECT deliver_room_laptop((SELECT id FROM rooms WHERE num
                    'sin lector activo no hay entrega biométrica');
 SELECT lives_ok($$ SELECT deliver_room_laptop((SELECT id FROM rooms WHERE number = 8), 'abogado',
                    (SELECT id FROM lawyers ORDER BY name LIMIT 1), 'fe_hechos') $$, 'sin lector sí se entrega para fe de hechos');
+-- La vista pública de salas refleja las entregas (sin sesión)
+SELECT pg_temp.as_anon();
+SELECT is((SELECT count(*)::int FROM public_rooms), 8, 'anon ve las 8 salas');
+SELECT is((SELECT estado FROM public_rooms WHERE number = 3), 'en_uso', 'Sala 3 aparece en uso');
+SELECT ok((SELECT borrower_name IS NOT NULL AND delivered_at IS NOT NULL FROM public_rooms WHERE number = 3), 'con nombre y hora de entrega');
+SELECT is((SELECT estado FROM public_rooms WHERE number = 4), 'disponible', 'Sala 4 aparece disponible');
+SELECT pg_temp.as_user(:recep);
 -- Falla reportada por recepción
 SELECT lives_ok($$ SELECT report_incident('LAP-S03', NULL, 'usb', 'No reconoce la USB', true) $$, 'recepción reporta falla de sala');
 SELECT throws_ok($$ SELECT report_incident('CAL-01', NULL, 'usb', 'x', false) $$, '42501', NULL,
