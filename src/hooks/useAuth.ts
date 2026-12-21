@@ -33,7 +33,8 @@ export function useAuth() {
   }, [loadProfile]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // Solo esta computadora: recepción comparte una cuenta en 2 equipos y no debe cerrarse la otra sesión.
+    await supabase.auth.signOut({ scope: 'local' });
   };
 
   return {

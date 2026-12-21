@@ -25,8 +25,9 @@ cp .env.example .env.local   # o pega la URL y anon key que imprime db:start
 pnpm dev
 ```
 
-Usuarios de prueba (solo local, contraseña `prueba-local-121`): `sistemas1@notaria.local`,
-`sistemas2@notaria.local`, `recepcion1@notaria.local`, `recepcion2@notaria.local`.
+Usuarios en la base local (contraseña de prueba `prueba-local-121`, solo local):
+`atirado@notaria121cdmx.com` y `mvtsistemas@notaria121cdmx.com` (Sistemas), `bgarcia@notaria121cdmx.com` (Recepción).
+En producción las cuentas se crean como indica [`docs/usuarios-produccion.sql`](docs/usuarios-produccion.sql).
 
 | Script | Para qué |
 |---|---|

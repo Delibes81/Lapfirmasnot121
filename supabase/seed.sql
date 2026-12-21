@@ -10,10 +10,9 @@ DECLARE
   u record;
 BEGIN
   FOR u IN SELECT * FROM (VALUES
-    ('00000000-0000-4000-a000-000000000001'::uuid, 'sistemas1@notaria.local', 'Alejandro T.', 'admin_sistemas'::app_role),
-    ('00000000-0000-4000-a000-000000000002'::uuid, 'sistemas2@notaria.local', 'Brenda S.',    'admin_sistemas'::app_role),
-    ('00000000-0000-4000-a000-000000000003'::uuid, 'recepcion1@notaria.local', 'Mariana R.',  'recepcion'::app_role),
-    ('00000000-0000-4000-a000-000000000004'::uuid, 'recepcion2@notaria.local', 'Lucía P.',    'recepcion'::app_role)
+    ('00000000-0000-4000-a000-000000000001'::uuid, 'atirado@notaria121cdmx.com',     'A. Tirado',    'admin_sistemas'::app_role),
+    ('00000000-0000-4000-a000-000000000002'::uuid, 'mvtsistemas@notaria121cdmx.com', 'MVT Sistemas', 'admin_sistemas'::app_role),
+    ('00000000-0000-4000-a000-000000000003'::uuid, 'bgarcia@notaria121cdmx.com',     'B. García',    'recepcion'::app_role)
   ) AS t(id, email, full_name, role)
   LOOP
     INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,

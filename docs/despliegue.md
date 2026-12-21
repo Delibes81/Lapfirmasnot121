@@ -51,9 +51,10 @@ ya corrieron algunas y decides regresar.
 
 ## 3. Después de aplicar
 
-1. **Usuarios.** En Supabase → Authentication crea las cuentas de las 2 recepcionistas (y la del segundo
-   admin si no existe). Entra a la app como Sistemas → pestaña **Usuarios** y asigna nombre y rol.
-   Quien no tenga rol ve un aviso y no puede operar.
+1. **Usuarios.** En Supabase → Authentication crea las 3 cuentas (`atirado@` y `mvtsistemas@` de Sistemas,
+   `bgarcia@` de Recepción) y luego corre [`usuarios-produccion.sql`](usuarios-produccion.sql) en el SQL Editor.
+   Recepción usa una sola cuenta en 2 computadoras: cada equipo inicia sesión una vez y la sesión se mantiene;
+   "Salir" en una no cierra la otra. Quien no tenga rol ve un aviso y no puede operar.
 2. **Cambia la contraseña del admin antiguo.** Una migración vieja de Bolt traía una contraseña temporal en
    texto plano (ya se quitó del repositorio, pero sigue en el historial de git). Cámbiala en Authentication.
 3. **Salas.** En **Salas**, para cada sala usa "Asignar laptop" y elige su laptop fija. Al ligarla deja de
