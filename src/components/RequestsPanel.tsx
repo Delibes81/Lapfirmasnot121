@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, X, Clock, Laptop as LaptopIcon, User, FileText, AlertCircle } from 'lucide-react';
 import { Laptop, LaptopRequest, Lawyer, BiometricDevice, Pasante } from '../types';
 import { requestService } from '../services/requestService';
-import { laptopService } from '../services/laptopService';
 import { lawyerService } from '../services/lawyerService';
 import { biometricService } from '../services/biometricService';
 import { pasanteService } from '../services/pasanteService';
@@ -60,7 +59,7 @@ export default function RequestsPanel({ laptops, onLaptopsChanged }: RequestsPan
   const handleReject = async (requestId: string) => {
     if (!window.confirm('¿Seguro que deseas rechazar esta solicitud?')) return;
     try {
-      await requestService.updateRequestStatus(requestId, 'rechazada');
+      await requestService.rejectRequest(requestId);
       setRequests(reqs => reqs.filter(r => r.id !== requestId));
     } catch (error) {
       console.error('Error rejecting request:', error);
@@ -72,12 +71,9 @@ export default function RequestsPanel({ laptops, onLaptopsChanged }: RequestsPan
     if (!selectedRequestToApprove) return;
     
     try {
-      // 1. Assign laptop
-      await laptopService.assignLaptop(laptopId, userName, biometricSerial, internName, includesModem, includesModemCable);
-      
-      // 2. Mark request as approved
-      await requestService.updateRequestStatus(selectedRequestToApprove.id, 'aprobada');
-      
+      // Aprueba y asigna en una sola transacción (si algo falla, no queda a medias)
+      await requestService.approveRequest(selectedRequestToApprove.id, { laptopId, userName, biometricSerial, internName, includesModem, includesModemCable });
+
       // 3. Cleanup and refresh
       setSelectedRequestToApprove(null);
       setRequests(reqs => reqs.filter(r => r.id !== selectedRequestToApprove.id));

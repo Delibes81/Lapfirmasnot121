@@ -44,7 +44,8 @@ export default function PublicView({ laptops }: PublicViewProps) {
     });
 
   const totalCount = visibleLaptops.length;
-  const strictlyAvailableLaptops = visibleLaptops.filter(l => l.status === 'disponible');
+  // Solo se solicitan las de firmas a calle; las de sala las entrega recepción.
+  const strictlyAvailableLaptops = visibleLaptops.filter(l => l.status === 'disponible' && l.pool !== 'sala');
   const availableCount = strictlyAvailableLaptops.length;
   const inUseCount = visibleLaptops.filter(l => l.status === 'en-uso').length;
   const maintenanceCount = visibleLaptops.filter(l => l.status === 'mantenimiento').length;
@@ -405,7 +406,7 @@ export default function PublicView({ laptops }: PublicViewProps) {
                     </div>
                   )}
 
-                  {laptop.status === 'disponible' && (
+                  {laptop.status === 'disponible' && laptop.pool !== 'sala' && (
                     <div className="mt-4 pt-3 border-t border-gray-100/80 relative z-10">
                       <button 
                         onClick={() => {

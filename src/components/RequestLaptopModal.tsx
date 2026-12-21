@@ -29,7 +29,7 @@ export default function RequestLaptopModal({
   const [existingLawyers, setExistingLawyers] = useState<Lawyer[]>([]);
 
   React.useEffect(() => {
-    lawyerService.getAllLawyers().then(setExistingLawyers).catch(console.error);
+    lawyerService.getPublicLawyerNames().then(setExistingLawyers).catch(console.error);
   }, []);
 
   // If no laptops are available, render locked state immediately

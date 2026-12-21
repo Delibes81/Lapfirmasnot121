@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, History, Settings, Fingerprint, Users, User, Inbox } from 'lucide-react';
+import { Plus, History, Settings, Inbox } from 'lucide-react';
 import LaptopManagement from './LaptopManagement';
 import HistoryPanel from './HistoryPanel';
-import BiometricManagement from './BiometricManagement';
-import LawyerManagement from './LawyerManagement';
-import PasanteManagement from './PasanteManagement';
 import AddLaptopModal from './AddLaptopModal';
 import RequestsPanel from './RequestsPanel';
 import { Laptop, Assignment } from '../types';
@@ -17,7 +14,7 @@ interface AdminViewProps {
   onDataChange: () => void;
 }
 
-type AdminTab = 'management' | 'biometric' | 'lawyers' | 'pasantes' | 'history' | 'requests';
+type AdminTab = 'management' | 'history' | 'requests';
 
 export default function AdminView({ laptops, setLaptops, onDataChange }: AdminViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('management');
@@ -56,13 +53,13 @@ export default function AdminView({ laptops, setLaptops, onDataChange }: AdminVi
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div>
       {/* Admin Header */}
       <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 border border-gray-200/50 shadow-sm mb-8">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Panel de Administración</h2>
-            <p className="text-gray-600 mt-1">Gestión completa del inventario de laptops</p>
+            <h2 className="text-2xl font-bold text-gray-900">Firmas a calle</h2>
+            <p className="text-gray-600 mt-1">Asignación y devolución de las laptops que salen con abogado y pasante. Las de sala se manejan en Salas y Recepción.</p>
           </div>
           
           <button
@@ -86,39 +83,6 @@ export default function AdminView({ laptops, setLaptops, onDataChange }: AdminVi
           >
             <Settings className="h-4 w-4 mr-2" />
             Gestión de Equipos
-          </button>
-          <button
-            onClick={() => setActiveTab('biometric')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'biometric'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Fingerprint className="h-4 w-4 mr-2" />
-            Biométricos
-          </button>
-          <button
-            onClick={() => setActiveTab('lawyers')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'lawyers'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <Users className="h-4 w-4 mr-2" />
-            Personas
-          </button>
-          <button
-            onClick={() => setActiveTab('pasantes')}
-            className={`flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'pasantes'
-                ? 'bg-white text-notaria-700 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <User className="h-4 w-4 mr-2" />
-            Pasantes
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -157,12 +121,6 @@ export default function AdminView({ laptops, setLaptops, onDataChange }: AdminVi
           setLaptops={setLaptops}
           onDataChange={onDataChange}
         />
-      ) : activeTab === 'biometric' ? (
-        <BiometricManagement />
-      ) : activeTab === 'lawyers' ? (
-        <LawyerManagement />
-      ) : activeTab === 'pasantes' ? (
-        <PasanteManagement />
       ) : activeTab === 'requests' ? (
         <RequestsPanel laptops={laptops} onLaptopsChanged={onDataChange} />
       ) : (

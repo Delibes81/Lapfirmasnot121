@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Laptop, AlertTriangle, Trash2 } from 'lucide-react';
 import { Laptop as LaptopType } from '../types';
 
