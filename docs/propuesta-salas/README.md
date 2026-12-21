@@ -27,7 +27,7 @@ Lo que **no** cambia: `assignments` y el flujo actual (abogado, pasante y módem
 
 Reglas que se cumplen en la base de datos, no solo en pantalla:
 - Una sala tiene una sola laptop y una laptop está en una sola sala. Una laptop de calle no puede ligarse a una sala (FK compuesta con `pool`).
-- Recepción no puede registrar nada sobre laptops de firmas a calle (las RPC lo rechazan).
+- Recepción no puede ver ni registrar nada sobre laptops de firmas a calle (RLS y las RPC lo impiden).
 - Si la laptop de una sala está en laboratorio, la sala queda sin laptop: no se puede entregar en esa sala y no existe laptop temporal.
 - Una laptop no se puede entregar dos veces (índice único sobre el préstamo abierto).
 - Una firma "biométricos con INE" exige que la laptop tenga un lector **activo**. Si su lector está en reemplazo, con falla o reportado, solo se puede entregar para fe de hechos.
@@ -56,12 +56,13 @@ Reglas que se cumplen en la base de datos, no solo en pantalla:
 
 | Permiso | Admin sistemas (2) | Recepción (2) | Sin sesión (vista pública) |
 |---|:-:|:-:|:-:|
-| Ver asignación por sala y firmas a calle | ✅ | ✅ | ✅ solo laptops marcadas como públicas, solo lectura |
+| Ver asignación de las 8 salas | ✅ | ✅ | ✅ solo laptops marcadas como públicas, solo lectura |
+| Ver laptops de **firmas a calle** | ✅ | ❌ (ocultas) | ✅ si están marcadas como públicas |
 | Ver pasantes, asistentes y abogados | ✅ | ✅ | Solo nombres de abogados (para el formulario) |
 | Enviar una solicitud de laptop | ✅ | ✅ | ✅ (queda pendiente; no puede aprobarla) |
 | Entregar / recibir laptops **de sala** | ✅ | ✅ | ❌ |
 | Reportar falla de laptops **de sala** y sus lectores | ✅ | ✅ | ❌ |
-| Entregar / recibir / reportar falla de **firmas a calle** | ✅ | ❌ (solo consulta) | ❌ |
+| Entregar / recibir / reportar falla de **firmas a calle** | ✅ | ❌ | ❌ |
 | Mantenimiento, laboratorio, estados de lectores, reemplazo definitivo de la laptop de una sala, altas y bajas, usuarios | ✅ | ❌ | ❌ |
 
 Esto se aplica con RLS en Supabase, no solo ocultando botones. Recepción no tiene escritura directa en ninguna tabla: solo puede llamar a tres funciones, y esas validan que la laptop sea de sala.
@@ -82,7 +83,7 @@ La vista pública sin sesión se conserva con lo mismo que muestra hoy, pero sal
 | 8 | Modal **Enviar a laboratorio** (avisa que la sala queda sin laptop) | ![](capturas/08-laboratorio.png) |
 | 9 | Recepción: entregadas ahora y disponibles | ![](capturas/09-recepcion.png) |
 | 10 | Modal Entregar laptop de sala (pasante, asistente o abogado) | ![](capturas/10-entregar.png) |
-| 11 | Salas, vista de recepción: entregar/recibir/falla en salas, calle solo consulta | ![](capturas/11-recepcionista.png) |
+| 11 | Salas, vista de recepción: entregar/recibir/falla en las 8 salas; sin firmas a calle | ![](capturas/11-recepcionista.png) |
 | 12 | Modal Reportar falla desde recepción (solo salas) | ![](capturas/12-falla-recepcion.png) |
 | 13 | Pasantes, asistentes y abogados (recepción) | ![](capturas/13-directorio.png) |
 | 14 | Usuarios y permisos | ![](capturas/14-usuarios.png) |
@@ -110,7 +111,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 ## 6. Decisiones tomadas
 
 - 8 salas fijas (3, 4, 5, 6, 7, 8, 9 y 11), cada una con exactamente una laptop, más 5 laptops de firmas a calle.
-- Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
+- Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle **no las ve**: no aparecen en sus pantallas y la base de datos no se las entrega.
 - La laptop de sala se presta a **quien le toque la sala: pasante, asistente o abogado**. Se agrega el catálogo de asistentes; el campo opcional "abogado responsable" se quitó porque el abogado ya puede ser quien la recibe.
 - Horas en recepción: **solo hora de entrega y hora de regreso**; la duración se calcula. No hay hora programada ni regreso estimado.
 - Se **conserva la vista pública** sin iniciar sesión y el formulario de solicitudes, mostrando lo mismo que hoy (incluidos el nombre de quien tiene cada laptop y los números de serie de laptops y lectores), pero en solo lectura (ver permisos).
@@ -120,7 +121,7 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 
 ## 7. Preguntas pendientes
 
-1. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+Ninguna. Un detalle a tener en cuenta: la vista pública sin sesión muestra las laptops marcadas como públicas, incluidas las de calle. Si recepción no debe verlas de ninguna forma, basta con desmarcar "pública" en esas 5 laptops.
 
 ## Prototipo
 

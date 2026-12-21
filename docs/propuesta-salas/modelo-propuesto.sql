@@ -214,11 +214,14 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- Todas las tablas: ENABLE ROW LEVEL SECURITY, y se BORRAN las políticas
 -- "Allow all operations for everyone" de laptops y assignments.
 --   admin_sistemas : SELECT/INSERT/UPDATE/DELETE en todo.
---   recepcion      : SELECT en rooms, laptops (sala y calle), biometric_devices, pasantes, asistentes, lawyers,
---                    room_loans, incidents.
+--   recepcion      : SELECT en rooms, pasantes, asistentes, lawyers y room_loans;
+--                    en laptops SOLO las de pool = 'sala'; en biometric_devices e incidents SOLO
+--                    los ligados a laptops de sala. No ve las laptops de firmas a calle ni assignments.
+--                    Ej.: CREATE POLICY recep_read ON laptops FOR SELECT TO authenticated
+--                           USING (current_app_role() = 'recepcion' AND pool = 'sala');
 --                    Sin INSERT/UPDATE/DELETE directo en ninguna tabla: escribe SOLO vía las RPC
 --                    deliver_room_laptop, receive_room_laptop y report_incident, que rechazan
---                    cualquier laptop con pool = 'calle'. assignments (calle): solo lectura.
+--                    cualquier laptop con pool = 'calle'. assignments (calle): sin acceso.
 --   anon (vista pública sin sesión, se conserva):
 --                    SIN acceso a ninguna tabla. Solo puede:
 --                    - SELECT en la vista public_laptops (lo mismo que muestra hoy la vista pública)

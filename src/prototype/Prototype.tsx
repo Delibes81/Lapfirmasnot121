@@ -137,7 +137,7 @@ function LaptopTile({ l, compact = false, admin = true, actions = true }: { l: M
       {!compact && (
         <div className="mt-2.5 space-y-1 text-[12px]">
           <div className="flex items-center gap-1.5 text-gray-600"><Fingerprint className="h-3.5 w-3.5 text-gray-400" />{r ? <>{r.serial} <Pill cls={readerState[r.state].cls}>{readerState[r.state].label}</Pill></> : <span className="italic text-gray-400">Sin lector ligado</span>}</div>
-          {r && r.state !== 'activo' && l.state !== 'laboratorio' && <div className="text-[11px] font-medium text-amber-700">{r.state === 'reemplazo' ? 'Esperando lector nuevo · ' : ''}Solo fe de hechos</div>}
+          {r && r.state !== 'activo' && ['disponible', 'entregada'].includes(l.state) && <div className="text-[11px] font-medium text-amber-700">{r.state === 'reemplazo' ? 'Esperando lector nuevo · ' : ''}Solo fe de hechos</div>}
           {l.holder && <div className="flex items-center gap-1.5 text-gray-700"><Users className="h-3.5 w-3.5 text-gray-400" />{l.holder}{l.since && <span className="text-gray-400">· desde {l.since}</span>}</div>}
         </div>
       )}
@@ -160,13 +160,16 @@ function LaptopTile({ l, compact = false, admin = true, actions = true }: { l: M
 }
 
 function SalasScreen({ admin }: { admin: boolean }) {
-  const counts = (st: LaptopState) => laptops.filter(l => l.state === st).length;
+  // Recepción no ve las laptops de firmas a calle (ni en los contadores)
+  const visible = admin ? laptops : laptops.filter(l => l.roomId !== 'calle');
+  const states = (Object.keys(laptopState) as LaptopState[]).filter(k => admin || k !== 'en_calle');
+  const counts = (st: LaptopState) => visible.filter(l => l.state === st).length;
   return (
     <>
-      <PageTitle title="Asignación por sala" subtitle={admin ? '8 salas, cada una con su laptop fija. Más las 5 laptops de firmas a calle.' : 'Entrega, recibe y reporta fallas de las laptops de sala. Firmas a calle: solo consulta.'}
+      <PageTitle title="Asignación por sala" subtitle={admin ? '8 salas, cada una con su laptop fija. Más las 5 laptops de firmas a calle.' : 'Entrega, recibe y reporta fallas de las laptops de las 8 salas.'}
         action={admin ? <Btn tone="ghost" icon={<ArrowRightLeft className="h-4 w-4" />}>Reemplazo definitivo de laptop</Btn> : undefined} />
-      <div className="mb-5 grid grid-cols-5 gap-3">
-        {(Object.keys(laptopState) as LaptopState[]).map(k => (
+      <div className={`mb-5 grid gap-3 ${admin ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        {states.map(k => (
           <Card key={k} className="px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{laptopState[k].label}</p><p className="text-2xl font-bold text-gray-900">{counts(k)}</p></Card>
         ))}
       </div>
@@ -187,10 +190,12 @@ function SalasScreen({ admin }: { admin: boolean }) {
           </Card>
         ))}
       </div>
-      <Card className="mt-4 p-4">
-        <div className="mb-3 flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Car className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">Firmas a calle</p><p className="text-[11px] text-gray-500">{admin ? '5 laptops que salen con abogado y pasante (flujo de asignación actual, con módem)' : 'Solo consulta: las entregas y fallas de estas laptops las registra Sistemas'}</p></div></div>
-        <div className="grid grid-cols-5 gap-2">{laptops.filter(l => l.roomId === 'calle').map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}</div>
-      </Card>
+      {admin && (
+        <Card className="mt-4 p-4">
+          <div className="mb-3 flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white"><Car className="h-4 w-4" /></div><div><p className="font-bold text-gray-900">Firmas a calle</p><p className="text-[11px] text-gray-500">5 laptops que salen con abogado y pasante (flujo de asignación actual, con módem). Recepción no las ve.</p></div></div>
+          <div className="grid grid-cols-5 gap-2">{laptops.filter(l => l.roomId === 'calle').map(l => <LaptopTile key={l.id} l={l} admin={admin} />)}</div>
+        </Card>
+      )}
     </>
   );
 }
@@ -264,7 +269,7 @@ function ReportarFallaModal({ recepcion = false }: { recepcion?: boolean }) {
         <Field label="¿Se puede seguir usando?"><select className={inputCls}><option>Sí, con limitaciones</option><option>No, retirar de la sala</option></select></Field>
         <Field label="Detectada por"><input className={inputCls} defaultValue="Mariana R. (Recepción)" /></Field>
       </div>
-      {recepcion && <p className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700"><Lock className="h-4 w-4" />Recepción solo puede reportar laptops de sala y sus lectores. Las de firmas a calle las reporta Sistemas.</p>}
+      {recepcion && <p className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700"><Lock className="h-4 w-4" />Recepción solo ve y reporta las laptops de las 8 salas y sus lectores.</p>}
       <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Si eliges “No, retirar de la sala”, la laptop pasa a <b>Con falla</b> y deja de aparecer como disponible en recepción.</p>
     </Modal>
   );
@@ -521,7 +526,7 @@ function DirectorioScreen() {
 // ---------- 8. Usuarios y permisos ----------
 function UsuariosScreen() {
   const perms = [
-    ['Ver asignación por sala y firmas a calle', true, true], ['Ver pasantes, asistentes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
+    ['Ver asignación de las 8 salas', true, true], ['Ver laptops de firmas a calle', true, false], ['Ver pasantes, asistentes y abogados', true, true], ['Entregar / recibir laptops de sala', true, true],
     ['Reportar falla de laptops de sala y sus lectores', true, true], ['Entregar / recibir / reportar falla de firmas a calle', true, false],
     ['Registrar mantenimiento del viernes', true, false], ['Enviar a laboratorio', true, false],
     ['Lectores: estados, Colegio, reemplazos', true, false], ['Altas/bajas de laptops, pasantes, asistentes, abogados; reemplazo definitivo de la laptop de una sala', true, false], ['Gestionar usuarios', true, false],
