@@ -48,7 +48,7 @@ export const biometricService = {
 
   // Actualizar dispositivo biométrico
   async updateBiometricDevice(id: string, updates: Partial<BiometricDevice>): Promise<BiometricDevice> {
-    const dbUpdates: Record<string, unknown> = {};
+    const dbUpdates: { serial_number?: string } = {};
     
     if (updates.serialNumber !== undefined) dbUpdates.serial_number = updates.serialNumber;
 

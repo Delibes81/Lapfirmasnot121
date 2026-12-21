@@ -1,49 +1,47 @@
-import { useState, useEffect } from 'react';
-import { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { useState, useEffect, useCallback } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { supabase, type ProfileRow } from '../lib/supabase';
 
+export type AppRole = ProfileRow['role'];
+
+/** Sesión de Supabase y el perfil (rol) de la cuenta. Sin perfil activo, la cuenta no tiene acceso. */
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Get initial session
-    const getInitialSession = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        setUser(session?.user ?? null);
-      } catch (error) {
-        console.error('Error getting initial session:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getInitialSession();
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setUser(session?.user ?? null);
-        setLoading(false);
-      }
-    );
-
-    return () => subscription.unsubscribe();
+  const loadProfile = useCallback(async (u: User | null) => {
+    if (!u) { setProfile(null); return; }
+    const { data } = await supabase.from('profiles').select('*').eq('user_id', u.id).maybeSingle();
+    setProfile(data && data.active ? data : null);
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!alive) return;
+      setUser(session?.user ?? null);
+      await loadProfile(session?.user ?? null);
+      if (alive) setLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      // Fuera del callback para no bloquear al cliente de auth.
+      setTimeout(() => { loadProfile(session?.user ?? null).finally(() => setLoading(false)); }, 0);
+    });
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, [loadProfile]);
+
   const signOut = async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
+    await supabase.auth.signOut();
   };
 
   return {
     user,
+    profile,
+    role: profile?.role ?? null,
     loading,
     signOut,
-    isAuthenticated: !!user
+    isAuthenticated: !!user,
   };
 }

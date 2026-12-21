@@ -1,259 +1,136 @@
-import { supabase, LaptopRow, LaptopUpdate } from '../lib/supabase';
+import { supabase, type LaptopRow, type LaptopUpdate, type PublicLaptopRow } from '../lib/supabase';
 import { Laptop } from '../types';
-import { assignmentService } from './assignmentService';
 
-// Convertir datos de Supabase a tipos de la aplicación
-const mapLaptopFromDB = (dbLaptop: LaptopRow): Laptop => ({
-  id: dbLaptop.id,
-  name: dbLaptop.name,
-  brand: dbLaptop.brand,
-  model: dbLaptop.model,
-  serialNumber: dbLaptop.serial_number,
-  status: dbLaptop.status,
-  currentUser: dbLaptop.assigned_user,
-  assignedIntern: dbLaptop.assigned_intern,
-  biometricSerial: dbLaptop.biometric_serial,
-  defaultBiometric: dbLaptop.default_biometric,
-  includesModem: dbLaptop.includes_modem,
-  includesModemCable: dbLaptop.includes_modem_cable,
-  assignedAt: dbLaptop.assigned_at,
-  isPublic: dbLaptop.is_public ?? true,
-  createdAt: dbLaptop.created_at,
-  updatedAt: dbLaptop.updated_at
+const ok = <T>({ data, error }: { data: T | null; error: unknown }): T => {
+  if (error) throw error;
+  return data as T;
+};
+
+const mapLaptopFromDB = (l: LaptopRow): Laptop => ({
+  id: l.id,
+  name: l.name,
+  brand: l.brand,
+  model: l.model,
+  serialNumber: l.serial_number,
+  status: l.status,
+  currentUser: l.assigned_user,
+  assignedIntern: l.assigned_intern,
+  biometricSerial: l.biometric_serial,
+  defaultBiometric: l.default_biometric,
+  includesModem: l.includes_modem ?? false,
+  includesModemCable: l.includes_modem_cable ?? false,
+  assignedAt: l.assigned_at,
+  isPublic: l.is_public ?? true,
+  pool: l.pool,
+  condition: l.condition,
+  createdAt: l.created_at,
+  updatedAt: l.updated_at,
 });
 
-// Servicios para laptops
+// La vista pública no trae fechas de alta; no se usan ahí.
+const mapPublicLaptop = (l: PublicLaptopRow): Laptop => ({
+  id: l.id ?? '',
+  name: l.name,
+  brand: l.brand ?? '',
+  model: l.model ?? '',
+  serialNumber: l.serial_number ?? '',
+  status: (l.status ?? 'disponible') as Laptop['status'],
+  currentUser: l.assigned_user,
+  assignedIntern: l.assigned_intern,
+  biometricSerial: l.biometric_serial,
+  defaultBiometric: l.default_biometric,
+  includesModem: l.includes_modem ?? false,
+  includesModemCable: l.includes_modem_cable ?? false,
+  assignedAt: l.assigned_at,
+  isPublic: l.is_public ?? true,
+  pool: l.pool ?? undefined,
+  condition: l.condition ?? undefined,
+  roomName: l.room_name,
+  createdAt: '',
+  updatedAt: '',
+});
+
 export const laptopService = {
-  // Obtener todas las laptops
+  /** Inventario completo (solo Sistemas; recepción recibe únicamente las de sala). */
   async getAllLaptops(): Promise<Laptop[]> {
-    const { data, error } = await supabase
-      .from('laptops')
-      .select('*')
-      .order('id');
-
-    if (error) {
-      console.error('Error fetching laptops:', error);
-      throw error;
-    }
-
+    const data = await supabase.from('laptops').select('*').neq('condition', 'baja').order('id').then(ok);
     return data.map(mapLaptopFromDB);
   },
 
-  // Crear nueva laptop
-  async createLaptop(laptop: { 
+  /** Lo que muestra la vista pública sin sesión. */
+  async getPublicLaptops(): Promise<Laptop[]> {
+    const data = await supabase.from('public_laptops').select('*').order('id').then(ok);
+    return data.map(mapPublicLaptop);
+  },
+
+  async createLaptop(laptop: {
+    id?: string;
     name?: string;
-    brand: string; 
-    model: string; 
+    brand: string;
+    model: string;
     serialNumber: string;
     isPublic?: boolean;
     defaultBiometric?: string | null;
+    pool?: 'sala' | 'calle';
   }): Promise<Laptop> {
-    // Generate a unique ID for the laptop
-    const laptopId = crypto.randomUUID().substring(0, 8).toUpperCase();
-    
-    const { data, error } = await supabase
-      .from('laptops')
-      .insert({
-        id: laptopId,
-        name: laptop.name || null,
-        brand: laptop.brand,
-        model: laptop.model,
-        serial_number: laptop.serialNumber,
-        status: 'disponible',
-        is_public: laptop.isPublic ?? true,
-        default_biometric: laptop.defaultBiometric || null
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error creating laptop:', error);
-      throw error;
-    }
-
+    const id = (laptop.id?.trim() || crypto.randomUUID().substring(0, 8)).toUpperCase();
+    const data = await supabase.from('laptops').insert({
+      id,
+      name: laptop.name || null,
+      brand: laptop.brand,
+      model: laptop.model,
+      serial_number: laptop.serialNumber,
+      status: 'disponible',
+      is_public: laptop.isPublic ?? true,
+      default_biometric: laptop.defaultBiometric || null,
+      // Una laptop nueva entra como de calle; pasa a "sala" cuando Sistemas la pone en una sala.
+      pool: 'calle',
+    }).select().single().then(ok);
     return mapLaptopFromDB(data);
   },
 
-  // Actualizar laptop
+  /** Datos del equipo (marca, modelo, serie, nombre, pública, biométrico por defecto).
+   *  El estado y la asignación solo cambian con las funciones de abajo. */
   async updateLaptop(id: string, updates: Partial<Laptop>): Promise<Laptop> {
-    // Normalizar el ID para evitar problemas de espacios y mayúsculas/minúsculas
-    const normalizedId = id.trim().toUpperCase();
-    
     const dbUpdates: LaptopUpdate = {};
-    
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.brand !== undefined) dbUpdates.brand = updates.brand;
     if (updates.model !== undefined) dbUpdates.model = updates.model;
     if (updates.serialNumber !== undefined) dbUpdates.serial_number = updates.serialNumber;
-    if (updates.status !== undefined) dbUpdates.status = updates.status;
-    if (updates.currentUser !== undefined) dbUpdates.assigned_user = updates.currentUser;
-    if (updates.assignedIntern !== undefined) dbUpdates.assigned_intern = updates.assignedIntern;
-    if (updates.biometricSerial !== undefined) dbUpdates.biometric_serial = updates.biometricSerial;
-    if (updates.assignedAt !== undefined) dbUpdates.assigned_at = updates.assignedAt;
     if (updates.isPublic !== undefined) dbUpdates.is_public = updates.isPublic;
     if (updates.defaultBiometric !== undefined) dbUpdates.default_biometric = updates.defaultBiometric;
 
-    const { data, error } = await supabase
-      .from('laptops')
-      .update(dbUpdates)
-      .eq('id', normalizedId)
-      .select();
-
-    if (error) {
-      console.error('Error updating laptop:', error);
-      throw error;
-    }
-
-    if (!data || data.length === 0) {
-      throw new Error(`Laptop with id ${normalizedId} not found`);
-    }
-
+    const data = await supabase.from('laptops').update(dbUpdates).eq('id', id.trim().toUpperCase()).select().then(ok);
+    if (!data.length) throw new Error(`No se encontró la laptop ${id}`);
     return mapLaptopFromDB(data[0]);
   },
 
-  // Eliminar laptop
   async deleteLaptop(id: string): Promise<void> {
-    // Normalizar el ID para evitar problemas de espacios y mayúsculas/minúsculas
-    const normalizedId = id.trim().toUpperCase();
-    
-    const { error } = await supabase
-      .from('laptops')
-      .delete()
-      .eq('id', normalizedId);
-
-    if (error) {
-      console.error('Error deleting laptop:', error);
-      throw error;
-    }
-  },
-  // Asignar laptop a usuario
-  async assignLaptop(id: string, userName: string, biometricSerial?: string, assignedIntern?: string | null, includesModem?: boolean, includesModemCable?: boolean): Promise<Laptop> {
-    // Normalizar el ID para evitar problemas de espacios y mayúsculas/minúsculas
-    const normalizedId = id.trim().toUpperCase();
-    
-    try {
-      // Actualizar laptop
-      const { data, error } = await supabase
-        .from('laptops')
-        .update({
-          status: 'en-uso',
-          assigned_user: userName,
-          assigned_intern: assignedIntern || null,
-          biometric_serial: biometricSerial || null,
-          includes_modem: includesModem || false,
-          includes_modem_cable: includesModemCable || false,
-          assigned_at: new Date().toISOString()
-        })
-        .eq('id', normalizedId)
-        .select();
-
-      if (error) {
-        console.error('Error assigning laptop:', error);
-        throw error;
-      }
-
-      if (!data || data.length === 0) {
-        throw new Error(`Laptop with id ${normalizedId} not found`);
-      }
-
-      // Crear registro de asignación en el historial
-      await assignmentService.createAssignment({
-        laptopId: normalizedId,
-        userName,
-        assignedIntern: assignedIntern || undefined,
-        biometricSerial,
-        includesModem,
-        includesModemCable
-      });
-
-      return mapLaptopFromDB(data[0]);
-    } catch (err) {
-      console.error('Error in assignLaptop:', err);
-      throw err;
-    }
+    await supabase.from('laptops').delete().eq('id', id.trim().toUpperCase()).then(ok);
   },
 
-  // Devolver laptop (liberar asignación)
+  async getLaptop(id: string): Promise<Laptop> {
+    const data = await supabase.from('laptops').select('*').eq('id', id).single().then(ok);
+    return mapLaptopFromDB(data);
+  },
+
+  /** Firmas a calle: asigna y deja el registro en el historial, todo en una transacción. */
+  async assignLaptop(id: string, userName: string, biometricSerial?: string, assignedIntern?: string | null,
+    includesModem?: boolean, includesModemCable?: boolean): Promise<Laptop> {
+    await supabase.rpc('assign_street_laptop', {
+      p_laptop: id, p_user_name: userName, p_intern: assignedIntern || undefined,
+      p_biometric_serial: biometricSerial || undefined, p_modem: !!includesModem, p_modem_cable: !!includesModemCable,
+    }).then(ok);
+    return this.getLaptop(id.trim().toUpperCase());
+  },
+
   async returnLaptop(id: string): Promise<Laptop> {
-    // Normalizar el ID para evitar problemas de espacios y mayúsculas/minúsculas
-    const normalizedId = id.trim().toUpperCase();
-    
-    try {
-      // Marcar asignación como devuelta en el historial
-      await assignmentService.returnAssignment(normalizedId);
-
-      // Actualizar laptop
-      const { data, error } = await supabase
-        .from('laptops')
-        .update({
-          status: 'disponible',
-          assigned_user: null,
-          assigned_intern: null,
-          biometric_serial: null,
-          includes_modem: false,
-          includes_modem_cable: false,
-          assigned_at: null
-        })
-        .eq('id', normalizedId)
-        .select();
-
-      if (error) {
-        console.error('Error returning laptop:', error);
-        throw error;
-      }
-
-      if (!data || data.length === 0) {
-        throw new Error(`Laptop with id ${normalizedId} not found`);
-      }
-
-      return mapLaptopFromDB(data[0]);
-    } catch (err) {
-      console.error('Error in returnLaptop:', err);
-      throw err;
-    }
+    await supabase.rpc('return_street_laptop', { p_laptop: id }).then(ok);
+    return this.getLaptop(id.trim().toUpperCase());
   },
 
-  // Cambiar estado a mantenimiento
   async setMaintenanceStatus(id: string, inMaintenance: boolean): Promise<Laptop> {
-    // Normalizar el ID para evitar problemas de espacios y mayúsculas/minúsculas
-    const normalizedId = id.trim().toUpperCase();
-    
-    const status = inMaintenance ? 'mantenimiento' : 'disponible';
-    const updateData: LaptopUpdate = { status };
-    
-    // Si se pone en mantenimiento, limpiar asignación
-    if (inMaintenance) {
-      // Marcar asignación activa como devuelta si existe
-      try {
-        await assignmentService.returnAssignment(normalizedId);
-      } catch {
-        // No hay problema si no hay asignación activa
-        console.log('No active assignment to return for maintenance');
-      }
-      
-      updateData.assigned_user = null;
-      updateData.assigned_intern = null;
-      updateData.biometric_serial = null;
-      updateData.includes_modem = false;
-      updateData.includes_modem_cable = false;
-      updateData.assigned_at = null;
-    }
-
-    const { data, error } = await supabase
-      .from('laptops')
-      .update(updateData)
-      .eq('id', normalizedId)
-      .select();
-
-    if (error) {
-      console.error('Error updating maintenance status:', error);
-      throw error;
-    }
-
-    if (!data || data.length === 0) {
-      throw new Error(`Laptop with id ${normalizedId} not found`);
-    }
-
-    return mapLaptopFromDB(data[0]);
-  }
+    await supabase.rpc('set_street_maintenance', { p_laptop: id, p_in_maintenance: inMaintenance }).then(ok);
+    return this.getLaptop(id.trim().toUpperCase());
+  },
 };

@@ -1,141 +1,36 @@
-import { supabase, AssignmentRow } from '../lib/supabase';
+import { supabase, type AssignmentRow } from '../lib/supabase';
 import { Assignment } from '../types';
 
-// Convertir datos de Supabase a tipos de la aplicación
-const mapAssignmentFromDB = (dbAssignment: AssignmentRow): Assignment => ({
-  id: dbAssignment.id,
-  laptopId: dbAssignment.laptop_id,
-  userName: dbAssignment.user_name,
-  assignedIntern: dbAssignment.assigned_intern,
-  biometricSerial: dbAssignment.biometric_serial,
-  includesModem: dbAssignment.includes_modem,
-  includesModemCable: dbAssignment.includes_modem_cable,
-  assignedAt: dbAssignment.assigned_at,
-  returnedAt: dbAssignment.returned_at,
-  createdAt: dbAssignment.created_at,
-  updatedAt: dbAssignment.updated_at
+const ok = <T>({ data, error }: { data: T | null; error: unknown }): T => {
+  if (error) throw error;
+  return data as T;
+};
+
+const mapAssignmentFromDB = (a: AssignmentRow): Assignment => ({
+  id: a.id,
+  laptopId: a.laptop_id,
+  userName: a.user_name,
+  assignedIntern: a.assigned_intern,
+  biometricSerial: a.biometric_serial,
+  includesModem: a.includes_modem ?? false,
+  includesModemCable: a.includes_modem_cable ?? false,
+  assignedAt: a.assigned_at,
+  returnedAt: a.returned_at,
+  createdAt: a.created_at,
+  updatedAt: a.updated_at,
 });
 
-// Servicios para asignaciones
+// Historial de firmas a calle (solo lectura: las altas y devoluciones las hacen
+// las funciones assign_street_laptop / return_street_laptop de la base).
 export const assignmentService = {
-  // Obtener todas las asignaciones
   async getAllAssignments(): Promise<Assignment[]> {
-    const { data, error } = await supabase
-      .from('assignments')
-      .select('*')
-      .order('assigned_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching assignments:', error);
-      throw error;
-    }
-
-    return (data as AssignmentRow[]).map(mapAssignmentFromDB);
+    const data = await supabase.from('assignments').select('*').order('assigned_at', { ascending: false }).then(ok);
+    return data.map(mapAssignmentFromDB);
   },
 
-  // Crear nueva asignación
-  async createAssignment(assignment: {
-    laptopId: string;
-    userName: string;
-    assignedIntern?: string;
-    biometricSerial?: string;
-    includesModem?: boolean;
-    includesModemCable?: boolean;
-  }): Promise<Assignment> {
-    const { data, error } = await supabase
-      .from('assignments')
-      .insert({
-        laptop_id: assignment.laptopId,
-        user_name: assignment.userName,
-        assigned_intern: assignment.assignedIntern || null,
-        biometric_serial: assignment.biometricSerial || null,
-        includes_modem: assignment.includesModem || false,
-        includes_modem_cable: assignment.includesModemCable || false
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error creating assignment:', error);
-      throw error;
-    }
-
-    return mapAssignmentFromDB(data as AssignmentRow);
-  },
-
-  // Marcar asignación como devuelta
-  async returnAssignment(laptopId: string): Promise<Assignment | null> {
-    // Buscar la asignación activa (sin returned_at)
-    const { data: activeAssignments, error: findError } = await supabase
-      .from('assignments')
-      .select('*')
-      .eq('laptop_id', laptopId)
-      .is('returned_at', null)
-      .order('assigned_at', { ascending: false })
-      .limit(1);
-
-    if (findError) {
-      console.error('Error finding active assignment:', findError);
-      throw findError;
-    }
-
-    if (!activeAssignments || activeAssignments.length === 0) {
-      return null; // No hay asignación activa
-    }
-
-    // Marcar como devuelta
-    const { data, error } = await supabase
-      .from('assignments')
-      .update({
-        returned_at: new Date().toISOString()
-      })
-      .eq('id', activeAssignments[0].id)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error returning assignment:', error);
-      throw error;
-    }
-
-    return mapAssignmentFromDB(data as AssignmentRow);
-  },
-
-  // Obtener asignaciones por laptop
   async getAssignmentsByLaptop(laptopId: string): Promise<Assignment[]> {
-    const { data, error } = await supabase
-      .from('assignments')
-      .select('*')
-      .eq('laptop_id', laptopId)
-      .order('assigned_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching assignments by laptop:', error);
-      throw error;
-    }
-
-    return (data as AssignmentRow[]).map(mapAssignmentFromDB);
+    const data = await supabase.from('assignments').select('*').eq('laptop_id', laptopId)
+      .order('assigned_at', { ascending: false }).then(ok);
+    return data.map(mapAssignmentFromDB);
   },
-
-  // Obtener asignación activa por laptop
-  async getActiveAssignment(laptopId: string): Promise<Assignment | null> {
-    const { data, error } = await supabase
-      .from('assignments')
-      .select('*')
-      .eq('laptop_id', laptopId)
-      .is('returned_at', null)
-      .order('assigned_at', { ascending: false })
-      .limit(1);
-
-    if (error) {
-      console.error('Error fetching active assignment:', error);
-      throw error;
-    }
-
-    if (!data || data.length === 0) {
-      return null;
-    }
-
-    return mapAssignmentFromDB(data[0] as AssignmentRow);
-  }
 };

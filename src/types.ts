@@ -13,6 +13,11 @@ export interface Laptop {
   includesModem?: boolean;
   includesModemCable?: boolean;
   isPublic?: boolean;
+  /** 'sala' (fija en una sala) o 'calle' (firmas a calle) */
+  pool?: 'sala' | 'calle';
+  /** Estado operativo: disponible, entregada, en_calle, con_falla, laboratorio, baja */
+  condition?: 'disponible' | 'entregada' | 'en_calle' | 'con_falla' | 'laboratorio' | 'baja';
+  roomName?: string | null;
   createdAt: string;
   updatedAt: string;
 }

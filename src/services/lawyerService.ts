@@ -11,6 +11,13 @@ const mapLawyerFromDB = (dbLawyer: LawyerRow): Lawyer => ({
 
 // Servicios para abogados/personas
 export const lawyerService = {
+  /** Nombres de abogados para el formulario de solicitud de la vista pública (no requiere sesión). */
+  async getPublicLawyerNames(): Promise<Lawyer[]> {
+    const { data, error } = await supabase.from('public_lawyer_names').select('id, name').order('name');
+    if (error) throw error;
+    return (data ?? []).map(l => ({ id: l.id ?? '', name: l.name ?? '', createdAt: '', updatedAt: '' }));
+  },
+
   // Obtener todos los abogados
   async getAllLawyers(): Promise<Lawyer[]> {
     const { data, error } = await supabase
@@ -48,7 +55,7 @@ export const lawyerService = {
 
   // Actualizar abogado
   async updateLawyer(id: string, updates: Partial<Lawyer>): Promise<Lawyer> {
-    const dbUpdates: Record<string, unknown> = {};
+    const dbUpdates: { name?: string } = {};
     
     if (updates.name !== undefined) dbUpdates.name = updates.name;
 
