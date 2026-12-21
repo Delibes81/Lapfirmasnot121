@@ -480,7 +480,7 @@ function EntregarModal() {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Hora de entrega"><input className={inputCls} defaultValue="12:35" /></Field>
-        <Field label="Regreso estimado (opcional)"><input className={inputCls} defaultValue="14:00" /></Field>
+        <Field label="Hora de regreso"><div className={`${inputCls} bg-gray-50 text-gray-400`}>Se registra al recibir</div></Field>
       </div>
     </Modal>
   );

@@ -166,8 +166,9 @@ CREATE TABLE room_loans (
   lawyer_id       uuid REFERENCES lawyers(id),
   signature       signature_type NOT NULL,
   device_id       uuid REFERENCES biometric_devices(id),  -- lector usado (obligatorio si biométrico)
+  -- Horas: solo entrega y regreso. La duración se calcula (received_at - delivered_at);
+  -- no hay hora programada ni regreso estimado.
   delivered_at    timestamptz NOT NULL DEFAULT now(),
-  expected_back   timestamptz,
   received_at     timestamptz,
   delivered_by    uuid REFERENCES auth.users(id) DEFAULT auth.uid(),
   received_by     uuid REFERENCES auth.users(id),
@@ -185,7 +186,7 @@ CREATE UNIQUE INDEX one_open_loan_per_laptop ON room_loans(laptop_id) WHERE rece
 -- ---------- 8. Funciones (RPC) atómicas ----------
 -- Cada una valida el rol, cambia la laptop y escribe el registro en UNA transacción
 -- (hoy el front hace 2-3 llamadas separadas y puede quedar a medias).
---   deliver_room_laptop(room_id, borrower_kind, borrower_id, signature, expected_back?) -> room_loans.id   [admin, recepción]
+--   deliver_room_laptop(room_id, borrower_kind, borrower_id, signature)                -> room_loans.id   [admin, recepción]
 --       (la laptop se toma de rooms.laptop_id; recepción nunca elige laptop;
 --        falla si esa laptop no está 'disponible', p. ej. en laboratorio => sala sin laptop)
 --   receive_room_laptop(loan_id, notes?)                                               [admin, recepción]

@@ -19,7 +19,7 @@ SQL completo en [`modelo-propuesto.sql`](./modelo-propuesto.sql) (está en `docs
 | `maintenance_checks` | nueva | Revisión de los viernes: batería (buena/regular/mala + %), USB (ok/falla), notas. Una por laptop por viernes |
 | `lab_visits` | nueva | "Enviar a laboratorio": motivo, proveedor, regreso estimado, resultado. Solo puede haber un envío abierto por laptop |
 | `asistentes` | nueva | Catálogo de asistentes (igual que `pasantes`), porque también pueden recibir laptop de sala |
-| `room_loans` | nueva | Recepción: sala (la laptop sale de la sala) + **quién la recibe: pasante, asistente o abogado** + tipo de firma (fe de hechos / biométricos con INE) + horas de entrega y recepción |
+| `room_loans` | nueva | Recepción: sala (la laptop sale de la sala) + **quién la recibe: pasante, asistente o abogado** + tipo de firma (fe de hechos / biométricos con INE) + hora de entrega y hora de regreso (la duración se calcula) |
 
 Inventario: **13 laptops** = 8 de sala (una por sala, fija) + 5 de firmas a calle.
 
@@ -108,15 +108,15 @@ Propuesta: los puntos 1 a 5 entran sí o sí antes de la nueva función, porque 
 - 8 salas fijas (3, 4, 5, 6, 7, 8, 9 y 11), cada una con exactamente una laptop, más 5 laptops de firmas a calle.
 - Recepción registra entregas, regresos y fallas **solo de laptops de sala**. Las de firmas a calle las ve, pero no las opera.
 - La laptop de sala se presta a **quien le toque la sala: pasante, asistente o abogado**. Se agrega el catálogo de asistentes; el campo opcional "abogado responsable" se quitó porque el abogado ya puede ser quien la recibe.
+- Horas en recepción: **solo hora de entrega y hora de regreso**; la duración se calcula. No hay hora programada ni regreso estimado.
 - Si la laptop de una sala se va a laboratorio, **la sala se queda sin laptop** hasta que regrese. No se asigna una temporal.
 
 ## 7. Preguntas pendientes
 
-1. "Horas": ¿basta hora de entrega y de recepción (y la duración se calcula), o también hace falta una hora programada o un regreso estimado?
-2. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
-3. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
-4. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
-5. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
+1. ¿Se conserva la **vista pública** sin login y el formulario de solicitudes? Con la RLS nueva habría que decidir qué datos ve alguien anónimo.
+2. Un lector en "reemplazo": ¿es un estado permanente o pasa a "activo" cuando se confirma?
+3. Mantenimiento del viernes: ¿incluye las 5 de calle o solo las de sala?
+4. ¿Recepción debe ver las de firmas a calle (como en el prototipo) o mejor ocultarlas?
 
 ## Prototipo
 
