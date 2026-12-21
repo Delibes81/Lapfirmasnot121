@@ -93,7 +93,7 @@ function Shell({ role, active, children }: { role: Role; active: string; childre
       <header className="sticky top-0 z-40 border-b border-gray-200/50 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <div className="flex items-center gap-4">
-            <img src="/Logo_Notaria121_ALTA.png" alt="Notaría 121" className="h-10 w-auto" />
+            <img src={`${import.meta.env.BASE_URL}Logo_Notaria121_ALTA.png`} alt="Notaría 121" className="h-10 w-auto" />
             <div><h1 className="text-lg font-bold text-notaria-800 leading-tight">Sistema de Laptops</h1><p className="text-xs text-notaria-600">Notaría 121 · Gestión de equipos</p></div>
           </div>
           <div className="flex items-center gap-3">
